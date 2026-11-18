@@ -1,0 +1,427 @@
+package hu.flowcontacts.ui.screens
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.ui.graphics.RectangleShape
+import hu.flowcontacts.data.ContactsRepository
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Message
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import hu.flowcontacts.data.Contact
+import kotlinx.coroutines.launch
+import hu.flowcontacts.data.FavoriteTap
+import hu.flowcontacts.data.FavoritesView
+import hu.flowcontacts.telecom.CallActions
+import hu.flowcontacts.ui.Avatar
+import hu.flowcontacts.ui.RowDivider
+import hu.flowcontacts.ui.SwipeActions
+import hu.flowcontacts.ui.theme.OneUi
+
+private val GRID_CELL_HEIGHT = 104.dp
+private val LIST_ROW_HEIGHT = 68.dp
+private const val GRID_COLUMNS = 4
+private val PANEL_HEIGHT = 128.dp
+
+/**
+ * Kedvencek rács- vagy listanézetben, hosszú nyomás után húzással átrendezhetők.
+ * A húzás közben a többi elem helyet csinál; elengedéskor [onReorder] kapja az új sorrendet.
+ */
+@Composable
+fun FavoritesSection(
+    favorites: List<Contact>,
+    view: FavoritesView,
+    swipeEnabled: Boolean,
+    onTap: (Contact) -> Unit,
+    onReorder: (List<Long>) -> Unit,
+    expandOnTap: Boolean = true,
+    tapAction: FavoriteTap = FavoriteTap.EXPAND,
+    onChanged: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val contactNav = LocalContactNav.current
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val grid = view == FavoritesView.GRID
+    val columns = if (grid) GRID_COLUMNS else 1
+    val cellHeightPx = with(density) { (if (grid) GRID_CELL_HEIGHT else LIST_ROW_HEIGHT).toPx() }
+
+    // Helyi sorrend: húzás közben ez változik, elengedéskor mentjük
+    // FIGYELEM: nem kulcsoljuk a favorites-re – különben minden mentés után új State jönne létre,
+    // és a futó húzáskezelő a régit írná (ezért nem működött a második átrendezés).
+    var order by remember { mutableStateOf(favorites) }
+    var draggingId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(favorites) { if (draggingId == null) order = favorites }
+    var dragPos by remember { mutableStateOf(Offset.Zero) }
+    var widthPx by remember { mutableIntStateOf(1) }
+    val latestOrder by rememberUpdatedState(order)
+    val latestOnReorder by rememberUpdatedState(onReorder)
+
+    val cellWidthPx = widthPx.toFloat() / columns
+
+    // Lenyíló műveletpanel (Hívás / Üzenet / Kedvenc / Adatok) – a sor alatt nyílik,
+    // az alatta lévő elemek lejjebb csúsznak, mint a rendes névjegyeknél.
+    // expandedId = amit a felhasználó kért; shownId = akihez a panel épp tartozik (animáció közben is)
+    var expandedId by remember { mutableStateOf<Long?>(null) }
+    var shownId by remember { mutableStateOf<Long?>(null) }
+    val panelAnim = remember { Animatable(0f) }
+    val panelScope = rememberCoroutineScope()
+    // Az app elhagyásakor (pl. hívás indításakor) a panel azonnal bezárul, visszatéréskor nem marad nyitva
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        expandedId = null; shownId = null
+        panelScope.launch { panelAnim.snapTo(0f) }
+    }
+    // Másik kedvencre koppintva: előbb animálva becsukódik, majd az új névjegy alatt animálva lenyílik
+    LaunchedEffect(expandedId) {
+        val target = expandedId
+        if (shownId != null && shownId != target && panelAnim.value > 0f) {
+            panelAnim.animateTo(0f, tween(200, easing = FastOutLinearInEasing))
+        }
+        if (target != null) {
+            shownId = target
+            panelAnim.animateTo(1f, tween(260, easing = LinearOutSlowInEasing))
+        } else {
+            panelAnim.animateTo(0f, tween(220, easing = FastOutLinearInEasing))
+            shownId = null
+        }
+    }
+    val panelFullPx = with(density) { PANEL_HEIGHT.toPx() }
+    val shownIndex = order.indexOfFirst { it.id == shownId }
+    val panelPx = if (shownIndex >= 0) panelAnim.value * panelFullPx else 0f
+    val last = remember { PanelMemo() }
+    if (shownIndex >= 0) {
+        last.row = shownIndex / columns
+        last.col = shownIndex % columns
+        last.contact = order[shownIndex]
+    }
+    val panelRow = last.row
+    val panelContact = if (shownIndex >= 0) last.contact else null
+    fun handleTap(c: Contact) {
+        if (expandOnTap) expandedId = if (expandedId == c.id) null else c.id else onTap(c)
+    }
+
+    fun indexAt(p: Offset): Int {
+        val col = (p.x / cellWidthPx).toInt().coerceIn(0, columns - 1)
+        val row = (p.y / cellHeightPx).toInt().coerceAtLeast(0)
+        return (row * columns + col).coerceIn(0, latestOrder.size - 1)
+    }
+
+    fun cellOrigin(index: Int): Offset {
+        val row = index / columns
+        val shift = if (row > panelRow) panelPx else 0f
+        return Offset((index % columns) * cellWidthPx, row * cellHeightPx + shift)
+    }
+
+    Column(
+        Modifier
+            .padding(horizontal = 12.dp)
+            .fillMaxWidth()
+            .clip(OneUi.CardShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(vertical = if (grid) 8.dp else 0.dp, horizontal = if (grid) 4.dp else 0.dp)
+    ) {
+        val rows = (order.size + columns - 1) / columns
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(with(density) { (cellHeightPx * rows + panelPx).toDp() })
+                .onSizeChanged { widthPx = it.width }
+                .pointerInput(columns, widthPx) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { start ->
+                            expandedId = null
+                            val i = indexAt(start)
+                            draggingId = latestOrder[i].id
+                            dragPos = start
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            dragPos += amount
+                            val id = draggingId ?: return@detectDragGesturesAfterLongPress
+                            val from = latestOrder.indexOfFirst { it.id == id }
+                            val to = indexAt(dragPos)
+                            if (from >= 0 && to != from) {
+                                order = latestOrder.toMutableList().apply { add(to, removeAt(from)) }
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        },
+                        onDragEnd = {
+                            if (draggingId != null) latestOnReorder(latestOrder.map { it.id })
+                            draggingId = null
+                        },
+                        onDragCancel = { draggingId = null },
+                    )
+                }
+        ) {
+            // lenyíló panel: a kiválasztott kedvenccel EGY összefüggő mezőt alkot,
+            // közös háttérrel és vékony, kicsit világosabb kerettel
+            val pc = panelContact
+            if (pc != null && panelPx > 0.5f) {
+                val tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)
+                val frame = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
+                val fieldAlpha = panelPx / panelFullPx
+                Canvas(Modifier.matchParentSize()) {
+                    val r = 20.dp.toPx()
+                    val inset = 3.dp.toPx()
+                    val cellTop = panelRow * cellHeightPx + inset
+                    val cellLeft = last.col * cellWidthPx + inset
+                    val cellRight = (last.col + 1) * cellWidthPx - inset
+                    val panelTop = (panelRow + 1) * cellHeightPx
+                    val panelBottom = panelTop + panelPx - inset
+                    // A cellának csak a felső sarkai kerekek, az alja egyenesen fut bele a panelbe.
+                    // Ha a cella a szélső oszlopban van, a panel azon az oldalon szögletes felső sarkot kap,
+                    // így a mező oldalvonala végig egyenes, függőleges (nem követi az ikon körüli formát).
+                    val atLeft = last.col == 0
+                    val atRight = last.col == columns - 1
+                    val zero = CornerRadius.Zero
+                    val round = CornerRadius(r)
+                    val cell = Path().apply {
+                        addRoundRect(
+                            RoundRect(
+                                left = cellLeft, top = cellTop, right = cellRight, bottom = panelTop + 1f,
+                                topLeftCornerRadius = round, topRightCornerRadius = round,
+                                bottomRightCornerRadius = zero, bottomLeftCornerRadius = zero,
+                            )
+                        )
+                    }
+                    val panel = Path().apply {
+                        addRoundRect(
+                            RoundRect(
+                                left = inset, top = panelTop, right = size.width - inset, bottom = panelBottom,
+                                topLeftCornerRadius = if (atLeft) zero else round,
+                                topRightCornerRadius = if (atRight) zero else round,
+                                bottomRightCornerRadius = round, bottomLeftCornerRadius = round,
+                            )
+                        )
+                    }
+                    val field = Path.combine(PathOperation.Union, cell, panel)
+                    drawPath(field, tint.copy(alpha = tint.alpha * fieldAlpha))
+                    drawPath(field, frame.copy(alpha = frame.alpha * fieldAlpha), style = Stroke(width = 1.dp.toPx()))
+                }
+                Box(
+                    Modifier
+                        .graphicsLayer { translationY = (panelRow + 1) * cellHeightPx }
+                        .fillMaxWidth()
+                        .height(with(density) { panelPx.toDp() })
+                        .clip(RectangleShape)
+                ) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(PANEL_HEIGHT)
+                            .graphicsLayer { alpha = panelPx / panelFullPx },
+                    ) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp)
+                                .padding(top = 6.dp, bottom = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val n = pc.numbers.first()
+                            Text(
+                                "${pc.name} · $n", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                ActionChip(Icons.Outlined.Call, "Hívás", OneUi.CallGreen) {
+                                    expandedId = null; CallActions.placeCall(context, n)
+                                }
+                                ActionChip(Icons.AutoMirrored.Outlined.Message, "Üzenet", MaterialTheme.colorScheme.primary) {
+                                    expandedId = null; CallActions.sendSms(context, n)
+                                }
+                                ActionChip(Icons.Filled.Star, "Kedvenc", Color(0xFFFFB300)) {
+                                    ContactsRepository.setStarred(context, pc.id, false)
+                                    expandedId = null
+                                    onChanged()
+                                }
+                                ActionChip(Icons.Outlined.AccountCircle, "Adatok", MaterialTheme.colorScheme.onSurfaceVariant) {
+                                    expandedId = null; contactNav.openDetail(pc.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            order.forEachIndexed { index, c ->
+                val origin = cellOrigin(index)
+                val dragging = c.id == draggingId
+                val cellW = with(density) { cellWidthPx.toDp() }
+                val cellH = with(density) { cellHeightPx.toDp() }
+                Box(
+                    Modifier
+                        .zIndex(if (dragging) 1f else 0f)
+                        .graphicsLayer {
+                            if (dragging) {
+                                // a húzott elem az ujjat követi
+                                translationX = dragPos.x - cellWidthPx / 2
+                                translationY = dragPos.y - cellHeightPx / 2
+                                scaleX = 1.06f; scaleY = 1.06f
+                            } else {
+                                translationX = origin.x
+                                translationY = origin.y
+                            }
+                        }
+                        .size(cellW, cellH)
+                        .then(
+                            if (dragging) Modifier
+                                .shadow(10.dp, OneUi.CardShape)
+                                .background(MaterialTheme.colorScheme.surface, OneUi.CardShape)
+                            else Modifier
+                        )
+                ) {
+                    if (grid) {
+                        GridCell(c, tapAction, highlighted = c.id == shownId && panelPx > 0.5f) { handleTap(c) }
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            SwipeActions(
+                                enabled = swipeEnabled && draggingId == null,
+                                onCall = { CallActions.placeCall(context, c.numbers.first()) },
+                                onMessage = { CallActions.sendSms(context, c.numbers.first()) },
+                            ) { ListRow(c) { handleTap(c) } }
+                            if (!dragging && index < order.size - 1) RowDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = false, onClick: () -> Unit) {
+    // A jelvény azt a műveletet mutatja, amit az érintés végez
+    val (badgeIcon, badgeColor) = when (tapAction) {
+        FavoriteTap.EXPAND -> Icons.Filled.KeyboardArrowDown to Color(0xFF8C8C8C)
+        FavoriteTap.CALL -> Icons.Outlined.Call to OneUi.CallGreen
+        FavoriteTap.MESSAGE -> Icons.AutoMirrored.Outlined.Message to Color(0xFF2C8CF4)
+        FavoriteTap.DETAILS -> Icons.Outlined.AccountCircle to Color(0xFF8C8C8C)
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .clip(OneUi.CardShape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box {
+            Avatar(c.name, c.id.toString(), 58.dp, c.photoThumbUri)
+            // kinyitott állapotban nincs jelvény: a keretes mező jelzi, hogy nyitva van
+            if (!highlighted) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(badgeColor),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(badgeIcon, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            c.name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun ListRow(c: Contact, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val contactNav = LocalContactNav.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(LIST_ROW_HEIGHT - 1.dp)
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(c.name, c.id.toString(), photoUri = c.photoThumbUri)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(c.name, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(c.numbers.first(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+        IconButton(onClick = { CallActions.sendSms(context, c.numbers.first()) }) {
+            Icon(Icons.AutoMirrored.Outlined.Message, "Üzenet", tint = MaterialTheme.colorScheme.primary)
+        }
+        IconButton(onClick = { CallActions.placeCall(context, c.numbers.first()) }) {
+            Icon(Icons.Outlined.Call, "Hívás", tint = OneUi.CallGreen)
+        }
+    }
+}
+
+/** Az utoljára kinyitott panel helye (összecsukó animációhoz); szándékosan nem State. */
+private class PanelMemo {
+    var row: Int = 0
+    var col: Int = 0
+    var contact: Contact? = null
+}

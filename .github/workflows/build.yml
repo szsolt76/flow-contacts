@@ -1,0 +1,64 @@
+name: Build APK
+
+# Release készítése: a commit üzenetében legyen "[release]", vagy indítsd kézzel
+# (Actions → Build APK → Run workflow → release: true). A verzió az
+# app/build.gradle.kts versionName értékéből jön, a tag: v<versionName>.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "GitHub Release készítése"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DO_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.release) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release]')) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: flowcontacts-debug
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 1
+
+      - name: Build release APK
+        if: env.DO_RELEASE == 'true'
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "flowcontacts-v$VERSION.apk"
+
+      - name: Publish GitHub Release
+        if: env.DO_RELEASE == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: FlowContacts v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          body_path: RELEASE_NOTES.md
+          files: flowcontacts-v${{ env.VERSION }}.apk
