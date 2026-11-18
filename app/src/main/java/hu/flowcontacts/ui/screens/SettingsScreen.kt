@@ -79,6 +79,8 @@ import hu.flowcontacts.data.AnswerStyle
 import hu.flowcontacts.data.NavStyle
 import hu.flowcontacts.data.StartScreen
 import hu.flowcontacts.data.TabAnimation
+import hu.flowcontacts.data.AddButtonStyle
+import hu.flowcontacts.data.ContactsStart
 import hu.flowcontacts.data.ThemeMode
 import hu.flowcontacts.ui.LocalNavOverlay
 import hu.flowcontacts.ui.theme.OneUi
@@ -148,7 +150,7 @@ fun SettingsScreen(
                     item {
                         Group {
                             NavRow(Icons.Filled.Palette, Purple, "Megjelenés",
-                                "${THEME_LABELS[settings.themeMode.ordinal]} téma · ${settings.accent.label}") {
+                                "${THEME_LABELS[settings.themeMode.ordinal]} téma · ${settings.accent.label} · ${NAV_LABELS[settings.navStyle.ordinal]}") {
                                 pageName = Page.APPEARANCE.name
                             }
                             Divider()
@@ -216,9 +218,7 @@ fun SettingsScreen(
                     item {
                         Group {
                             BlurSlider(settings.glassBlur) { v -> onChange { it.copy(glassBlur = v) } }
-                            Divider()
-                            SwitchRow("Üveg gomb", "Áttetsző, elmosott „Új névjegy” gomb fényes peremmel",
-                                settings.glassButtons) { v -> onChange { it.copy(glassButtons = v) } }
+
                         }
                     }
                     section("Teljesítmény")
@@ -230,6 +230,18 @@ fun SettingsScreen(
                                 settings.highRefreshRate,
                             ) { v -> onChange { it.copy(highRefreshRate = v) } }
                         }
+                    }
+                    radioSection("Alsó navigáció", NAV_LABELS, settings.navStyle.ordinal) { i ->
+                        onChange { it.copy(navStyle = NavStyle.entries[i]) }
+                    }
+                    radioSection("Új névjegy gomb", AddButtonStyle.entries.map { it.label }, settings.addButton.ordinal) { i ->
+                        onChange { it.copy(addButton = AddButtonStyle.entries[i]) }
+                    }
+                    radioSection("Lapváltási animáció", ANIM_LABELS, settings.tabAnimation.ordinal) { i ->
+                        onChange { it.copy(tabAnimation = TabAnimation.entries[i]) }
+                    }
+                    radioSection("Indításkor megnyíló lap", ContactsStart.entries.map { it.label }, settings.contactsStart.ordinal) { i ->
+                        onChange { it.copy(contactsStart = ContactsStart.entries[i]) }
                     }
                 }
 

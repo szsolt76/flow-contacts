@@ -1,3 +1,10 @@
+# FlowContacts 1.1.0
+
+- **A FlowPhone stílusbeállításai**: alsó navigáció (szöveg / ikonok / ikon és szöveg / lebegő sáv / üveg sáv), lapváltási animáció, indításkor megnyíló lap.
+- **Új lap: Kedvencek** (rács vagy lista, átrendezhető).
+- **„Új névjegy” gomb stílusa** választható: alapértelmezett, lebegő ikon, lebegő ikon és szöveg, színes változatok, üveg.
+- **One UI-stílusú ⋮ menü** az app színeivel, üveg stílusnál áttetsző, fényes peremmel.
+
 # FlowContacts 1.0.0
 
 Az első kiadás – a FlowPhone és a FlowMessage névjegykezelő párja.

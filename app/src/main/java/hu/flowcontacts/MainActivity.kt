@@ -72,6 +72,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import hu.flowcontacts.data.AvatarStyle
+import hu.flowcontacts.data.AddButtonStyle
+import hu.flowcontacts.data.ContactsStart
+import hu.flowcontacts.data.NavStyle
+import hu.flowcontacts.ui.BottomTabs
+import hu.flowcontacts.ui.tabTransition
+import hu.flowcontacts.ui.screens.FavoritesTabScreen
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.ui.draw.shadow
 import hu.flowcontacts.data.Contact
 import hu.flowcontacts.data.ContactEditor
 import hu.flowcontacts.data.ContactsRepository
@@ -198,6 +206,16 @@ class MainActivity : ComponentActivity() {
 private fun ContactsApp(refreshTick: Int, request: Pair<OpenRequest, Int>?) {
     val context = LocalContext.current
     val settings by SettingsStore.state.collectAsStateWithLifecycle()
+    var tab by rememberSaveable {
+        mutableIntStateOf(
+            when (settings.contactsStart) {
+                ContactsStart.CONTACTS -> 0
+                ContactsStart.FAVORITES -> 1
+                ContactsStart.LAST -> settings.lastTab.coerceIn(0, 1)
+            }
+        )
+    }
+    LaunchedEffect(tab) { SettingsStore.update { it.copy(lastTab = tab) } }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var permTick by remember { mutableIntStateOf(0) }
@@ -284,48 +302,84 @@ private fun ContactsApp(refreshTick: Int, request: Pair<OpenRequest, Int>?) {
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Outlined.MoreVert, "Továbbiak", tint = MaterialTheme.colorScheme.onBackground)
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text("Új névjegy") }, onClick = {
+                hu.flowcontacts.ui.FlowMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    glass = settings.navStyle == NavStyle.GLASS || settings.addButton == AddButtonStyle.GLASS,
+                ) {
+                    hu.flowcontacts.ui.FlowMenuItem("Új névjegy") {
                         menuOpen = false
                         routes += ContactRoute.Edit(null, null)
-                    })
-                    DropdownMenuItem(text = { Text("Beállítások") }, onClick = {
+                    }
+                    hu.flowcontacts.ui.FlowMenuItem("Beállítások") {
                         menuOpen = false
                         showSettings = true
-                    })
+                    }
                 }
             }
         }
 
         if (!hasPermission) PermissionBanner { permLauncher.launch(permissions) }
 
+        val floating = settings.navStyle == NavStyle.FLOATING || settings.navStyle == NavStyle.GLASS
+        val navOverlay = if (floating) (if (settings.navStyle == NavStyle.GLASS) 88.dp else 76.dp) else 0.dp
         val hazeState = remember { HazeState() }
         Box(Modifier.weight(1f)) {
             CompositionLocalProvider(
-                LocalNavOverlay provides 84.dp,
+                // a lista alja a lebegő sáv és az „Új névjegy” gomb fölé is felgörgethető legyen
+                LocalNavOverlay provides navOverlay + 72.dp,
                 LocalHazeState provides hazeState,
             ) {
-                Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
-                    ContactsScreen(
-                        contacts,
-                        showFavorites = settings.showFavorites,
-                        favoritesView = settings.favoritesView,
-                        favoriteTap = settings.favoriteTap,
-                        favoritesOrder = settings.favoritesOrder,
-                        swipeEnabled = settings.swipeActions,
-                        onFavoritesViewChange = { v -> SettingsStore.update { it.copy(favoritesView = v) } },
-                        onFavoritesOrderChange = { ids -> SettingsStore.update { it.copy(favoritesOrder = ids) } },
-                        onChanged = { permTick++ },
-                        openDetailOnTap = true,
-                    )
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = { tabTransition(settings.tabAnimation, initialState, targetState) },
+                    label = "tabs",
+                    modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+                ) { t ->
+                    if (t == 0) {
+                        ContactsScreen(
+                            contacts,
+                            showFavorites = settings.showFavorites,
+                            favoritesView = settings.favoritesView,
+                            favoriteTap = settings.favoriteTap,
+                            favoritesOrder = settings.favoritesOrder,
+                            swipeEnabled = settings.swipeActions,
+                            onFavoritesViewChange = { v -> SettingsStore.update { it.copy(favoritesView = v) } },
+                            onFavoritesOrderChange = { ids -> SettingsStore.update { it.copy(favoritesOrder = ids) } },
+                            onChanged = { permTick++ },
+                            openDetailOnTap = true,
+                        )
+                    } else {
+                        FavoritesTabScreen(
+                            contacts,
+                            favoritesView = settings.favoritesView,
+                            favoriteTap = settings.favoriteTap,
+                            favoritesOrder = settings.favoritesOrder,
+                            swipeEnabled = settings.swipeActions,
+                            onFavoritesViewChange = { v -> SettingsStore.update { it.copy(favoritesView = v) } },
+                            onFavoritesOrderChange = { ids -> SettingsStore.update { it.copy(favoritesOrder = ids) } },
+                            onChanged = { permTick++ },
+                        )
+                    }
                 }
-                // Lebegő „Új névjegy” gomb (One UI-stílus; üveg módban elmosott háttérrel)
+                // „Új névjegy” gomb a beállított stílusban (a lebegő sáv fölött)
                 AddButton(
-                    glass = settings.glassButtons,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 18.dp),
+                    style = settings.addButton,
+                    modifier = Modifier
+                        .align(if (settings.addButton == AddButtonStyle.DEFAULT) Alignment.BottomEnd else Alignment.BottomCenter)
+                        .padding(bottom = navOverlay),
                 ) { routes += ContactRoute.Edit(null, null) }
             }
+            // Lebegő navigáció a tartalom fölött; a HazeState-tel valóban elmossa a mögötte lévő listát
+            if (floating) {
+                Box(Modifier.align(Alignment.BottomCenter)) {
+                    CompositionLocalProvider(LocalHazeState provides hazeState) {
+                        BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+                    }
+                }
+            }
         }
+        if (!floating) BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
     }
 
     // ---- Beállítások: jobbról becsúszó réteg ----
@@ -412,17 +466,64 @@ private fun OverlayPage(content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** „Új névjegy” gomb a beállított stílusban (a FlowMessage „Új üzenet” gombjának mintájára). */
 @Composable
-private fun AddButton(glass: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val base = modifier.size(60.dp).clip(CircleShape)
-    val styled = if (glass) base.glass(CircleShape).glassRim(CircleShape)
-    else base.background(MaterialTheme.colorScheme.primary)
-    Box(styled.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(
-            Icons.Outlined.Add, "Új névjegy",
-            tint = if (glass) MaterialTheme.colorScheme.onBackground else Color.White,
-            modifier = Modifier.size(28.dp),
-        )
+private fun AddButton(style: AddButtonStyle, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val primary = MaterialTheme.colorScheme.primary
+    val icon = Icons.Outlined.PersonAdd
+    when (style) {
+        AddButtonStyle.DEFAULT -> Box(
+            modifier
+                .padding(end = 22.dp, bottom = 22.dp)
+                .size(60.dp)
+                .shadow(8.dp, CircleShape)
+                .clip(CircleShape)
+                .background(primary)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, "Új névjegy", tint = Color.White, modifier = Modifier.size(26.dp)) }
+
+        AddButtonStyle.GLASS -> Row(
+            modifier
+                .padding(bottom = 14.dp)
+                .glass(CircleShape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 24.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, "Új névjegy", tint = primary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Új névjegy", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Normal)
+        }
+
+        else -> {
+            val colored = style == AddButtonStyle.FLOAT_ICON_COLOR || style == AddButtonStyle.FLOAT_ICON_TEXT_COLOR
+            val withText = style == AddButtonStyle.FLOAT_ICON_TEXT || style == AddButtonStyle.FLOAT_ICON_TEXT_COLOR
+            val fg = if (colored) Color.White else primary
+            Box(
+                modifier
+                    .padding(bottom = 14.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
+                    .border(0.7.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f), CircleShape)
+                    .padding(5.dp),
+            ) {
+                Row(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (colored) primary else Color.Transparent)
+                        .clickable(onClick = onClick)
+                        .padding(horizontal = if (withText) 22.dp else 15.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, "Új névjegy", tint = fg, modifier = Modifier.size(if (withText) 20.dp else 24.dp))
+                    if (withText) {
+                        Spacer(Modifier.width(10.dp))
+                        Text("Új névjegy", color = fg, fontSize = 15.sp, fontWeight = FontWeight.Normal)
+                    }
+                }
+            }
+        }
     }
 }
 

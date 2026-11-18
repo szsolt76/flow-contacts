@@ -40,6 +40,23 @@ enum class AnswerStyle(val label: String) {
 
 enum class InCallPhoto { ICON, SMALL, LARGE, FULLSCREEN, HALF }
 
+/** Az „Új névjegy” gomb megjelenése (a FlowMessage „Új üzenet” gombjának mintájára). */
+enum class AddButtonStyle(val label: String) {
+    DEFAULT("Alapértelmezett"),
+    FLOAT_ICON("Lebegő ikon"),
+    FLOAT_ICON_TEXT("Lebegő ikon és szöveg"),
+    FLOAT_ICON_COLOR("Lebegő ikon, színes"),
+    FLOAT_ICON_TEXT_COLOR("Lebegő ikon és szöveg, színes"),
+    GLASS("Üveg (Liquid Glass)"),
+}
+
+/** Indításkor megnyíló lap a Névjegyek appban. */
+enum class ContactsStart(val label: String) {
+    CONTACTS("Névjegyek"),
+    FAVORITES("Kedvencek"),
+    LAST("Utoljára használt"),
+}
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val navStyle: NavStyle = NavStyle.TEXT,
@@ -70,6 +87,8 @@ data class AppSettings(
     /** Üveg-elmosás erőssége 0–100. */
     val glassBlur: Int = 60,
     val answerStyle: AnswerStyle = AnswerStyle.SWIPE,
+    val addButton: AddButtonStyle = AddButtonStyle.DEFAULT,
+    val contactsStart: ContactsStart = ContactsStart.CONTACTS,
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -107,6 +126,8 @@ object SettingsStore {
             inCallGlass = p.getBoolean("incall_glass", false),
             glassBlur = p.getInt("glass_blur", 60),
             answerStyle = p.enum("answer_style", AnswerStyle.SWIPE),
+            addButton = p.enum("add_btn", AddButtonStyle.DEFAULT),
+            contactsStart = p.enum("contacts_start", ContactsStart.CONTACTS),
         )
     }
 
@@ -138,6 +159,8 @@ object SettingsStore {
             ?.putBoolean("incall_glass", s.inCallGlass)
             ?.putInt("glass_blur", s.glassBlur)
             ?.putString("answer_style", s.answerStyle.name)
+            ?.putString("add_btn", s.addButton.name)
+            ?.putString("contacts_start", s.contactsStart.name)
             ?.apply()
     }
 
