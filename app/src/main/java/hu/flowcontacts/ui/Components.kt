@@ -36,8 +36,8 @@ import hu.flowcontacts.ui.theme.OneUi
 /** Kör alakú avatar: névjegykép, ha van; különben kezdőbetű vagy ember ikon. */
 @Composable
 fun Avatar(name: String?, key: String, size: Dp = 44.dp, photoUri: String? = null, shape: Shape = CircleShape) {
-    // 3D: domború, lebegő ikon (a nagy, hívásképernyős képeknél nem)
-    val raised = LocalDepth.current && size <= 72.dp
+    // 3D: domború, lebegő ikon (a teljes képernyős hívásképeknél nem)
+    val raised = LocalDepth.current && size <= 140.dp
     Box(
         modifier = Modifier
             .size(size)

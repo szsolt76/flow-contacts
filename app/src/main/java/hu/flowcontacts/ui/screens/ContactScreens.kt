@@ -1,5 +1,7 @@
 package hu.flowcontacts.ui.screens
 
+import hu.flowcontacts.ui.ActionCircle
+import hu.flowcontacts.ui.surfaceCard
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -212,8 +214,7 @@ fun ContactDetailScreen(
                     Modifier
                         .padding(horizontal = 12.dp)
                         .fillMaxWidth()
-                        .clip(OneUi.CardShape)
-                        .background(MaterialTheme.colorScheme.surface)
+                        .surfaceCard(OneUi.CardRadius)
                         .padding(vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
@@ -601,8 +602,7 @@ private fun Card(content: @Composable () -> Unit) {
         Modifier
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .fillMaxWidth()
-            .clip(OneUi.CardShape)
-            .background(MaterialTheme.colorScheme.surface)
+            .surfaceCard(OneUi.CardRadius)
     ) { content() }
 }
 
@@ -636,10 +636,7 @@ private fun QuickAction(icon: ImageVector, label: String, color: Color, enabled:
             .padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).background(color.copy(alpha = 0.14f * alpha)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, label, tint = color.copy(alpha = alpha), modifier = Modifier.size(24.dp)) }
+        ActionCircle(icon, label, color, 48.dp, 24.dp, enabled)
         Spacer(Modifier.height(6.dp))
         Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
     }

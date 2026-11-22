@@ -1,3 +1,8 @@
+# FlowContacts 2.0.1
+
+- **3D az egész felületen**: névjegy-adatlap és -szerkesztő kártyái, tömör színes, domború műveletgombok, keresőmező, „Új névjegy” gomb.
+- **Kedvencek lenyíló panelje 3D-ben**: önálló, lebegő mező, színes, árnyékolt gombokkal.
+
 # FlowContacts 2.0
 
 - **3D megjelenés** (a zs-profil mintájára; Beállítások → Megjelenés → Térhatás): lebegő, árnyékolt mezők, domború névjegyképek. A listákban minden sor önálló, kiemelt mező (nincs elválasztó vonal); sötét témában mélyebb árnyék és halvány felső perem.

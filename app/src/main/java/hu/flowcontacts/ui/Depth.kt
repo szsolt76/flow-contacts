@@ -4,7 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -141,4 +146,49 @@ fun Modifier.raisedField(radius: Dp = 20.dp, shape: Shape = RoundedCornerShape(r
         Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.Transparent)),
         shape,
     ) else base
+}
+
+/** 3D-ben lebegő árnyék (opcionálisan színes) egy elem alá – gombokhoz, buborékokhoz; egyébként semmi. */
+@Composable
+fun Modifier.raised(radius: Dp, color: Color? = null, blur: Dp = 10.dp, offsetY: Dp = 4.dp): Modifier =
+    if (LocalDepth.current) this.depthShadow(radius, blur = blur, offsetY = offsetY, inset = 3.dp, tint = color) else this
+
+/** 3D-ben domború fény a tartalom fölött; egyébként semmi. */
+@Composable
+fun Modifier.convexIfDepth(strength: Float = 1f): Modifier =
+    if (LocalDepth.current) this.convexLight(strength) else this
+
+/** Kártya: 3D-ben kiemelt, lebegő mező; egyébként sima, lekerekített felület. */
+@Composable
+fun Modifier.surfaceCard(radius: Dp = 26.dp): Modifier =
+    if (LocalDepth.current) this.raisedField(radius)
+    else this.clip(RoundedCornerShape(radius)).background(MaterialTheme.colorScheme.surface)
+
+/**
+ * Kerek műveletgomb (Hívás / Üzenet / Kedvenc / Adatok): 3D-ben tömör színes, domború kör
+ * színes árnyékkal és fehér ikonnal; egyébként halvány színes kör színes ikonnal.
+ */
+@Composable
+fun ActionCircle(
+    icon: ImageVector,
+    description: String?,
+    color: Color,
+    size: Dp = 48.dp,
+    iconSize: Dp = 24.dp,
+    enabled: Boolean = true,
+) {
+    val alpha = if (enabled) 1f else 0.35f
+    val depth = LocalDepth.current
+    Box(
+        Modifier
+            .size(size)
+            .then(if (depth && enabled) Modifier.depthShadow(size / 2, blur = 10.dp, offsetY = 4.dp, inset = 3.dp, tint = color) else Modifier)
+            .clip(CircleShape)
+            .background(if (depth) color.copy(alpha = alpha) else color.copy(alpha = 0.14f * alpha))
+            .then(if (depth) Modifier.convexLight(4f) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, description, tint = if (depth) Color.White.copy(alpha = if (enabled) 1f else 0.7f) else color.copy(alpha = alpha),
+            modifier = Modifier.size(iconSize))
+    }
 }

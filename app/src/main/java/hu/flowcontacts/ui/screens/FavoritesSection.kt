@@ -174,7 +174,9 @@ fun FavoritesSection(
             shownId = null
         }
     }
-    val panelFullPx = with(density) { PANEL_HEIGHT.toPx() }
+    // 3D-ben a panel önálló, lebegő mező (több hely kell az árnyéknak)
+    val panelHeight = if (depth) PANEL_HEIGHT + 18.dp else PANEL_HEIGHT
+    val panelFullPx = with(density) { panelHeight.toPx() }
     val shownIndex = order.indexOfFirst { it.id == shownId }
     val panelPx = if (shownIndex >= 0) panelAnim.value * panelFullPx else 0f
     val last = remember { PanelMemo() }
@@ -261,6 +263,7 @@ fun FavoritesSection(
                 val frame = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
                 val fieldAlpha = panelPx / panelFullPx
                 Canvas(Modifier.matchParentSize()) {
+                    if (depth) return@Canvas
                     val r = 20.dp.toPx()
                     val inset = 3.dp.toPx()
                     val cellTop = panelRow * cellHeightPx + inset
@@ -309,8 +312,14 @@ fun FavoritesSection(
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .height(PANEL_HEIGHT)
-                            .graphicsLayer { alpha = panelPx / panelFullPx },
+                            .height(panelHeight)
+                            .graphicsLayer { alpha = panelPx / panelFullPx }
+                            .then(
+                                if (depth) Modifier
+                                    .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 14.dp)
+                                    .raisedField(22.dp)
+                                else Modifier
+                            ),
                     ) {
                         Column(
                             Modifier
@@ -409,6 +418,11 @@ private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = 
         Modifier
             .fillMaxSize()
             .clip(OneUi.CardShape)
+            .then(
+                // 3D: a kinyitott kedvenc cellája halványan kiemelve (a panel külön mező)
+                if (highlighted && LocalDepth.current) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                else Modifier
+            )
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

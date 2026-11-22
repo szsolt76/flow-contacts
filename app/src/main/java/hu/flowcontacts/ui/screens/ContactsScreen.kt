@@ -1,5 +1,6 @@
 package hu.flowcontacts.ui.screens
 
+import hu.flowcontacts.ui.raised
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -160,7 +161,7 @@ fun ContactsScreen(
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                     ),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).raised(26.dp, blur = 12.dp),
                 )
                 IconButton(onClick = { contactNav.openEditor(null, null) }) {
                     Icon(Icons.Outlined.Add, "Új névjegy", tint = MaterialTheme.colorScheme.onBackground)

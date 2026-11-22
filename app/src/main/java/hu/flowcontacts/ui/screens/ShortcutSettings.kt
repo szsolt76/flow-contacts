@@ -1,5 +1,6 @@
 package hu.flowcontacts.ui.screens
 
+import hu.flowcontacts.ui.surfaceCard
 import android.content.Intent
 import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -91,8 +92,7 @@ fun QuickShortcutsSettings(actions: List<ShortcutAction>) {
             Modifier
                 .padding(horizontal = 12.dp, vertical = 6.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(MaterialTheme.colorScheme.surface)
+                .surfaceCard(26.dp)
         ) {
             list.forEachIndexed { i, s ->
                 if (i > 0) QsDivider()

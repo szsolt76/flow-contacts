@@ -1,5 +1,6 @@
 package hu.flowcontacts.ui.screens
 
+import hu.flowcontacts.ui.ActionCircle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -32,13 +33,7 @@ fun ActionChip(icon: ImageVector, label: String, tint: Color, onClick: () -> Uni
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(tint.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp)) }
+        ActionCircle(icon, label, tint, 40.dp, 22.dp)
         Spacer(Modifier.height(4.dp))
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

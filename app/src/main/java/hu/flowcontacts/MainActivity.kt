@@ -1,5 +1,9 @@
 package hu.flowcontacts
 
+import hu.flowcontacts.ui.raised
+import hu.flowcontacts.ui.convexIfDepth
+import hu.flowcontacts.ui.LocalDepth
+import hu.flowcontacts.ui.surfaceCard
 import android.Manifest
 import android.content.Intent
 import android.graphics.Color as AndroidColor
@@ -505,8 +509,10 @@ private fun AddButton(style: AddButtonStyle, modifier: Modifier = Modifier, onCl
             Box(
                 modifier
                     .padding(bottom = 14.dp)
+                    .raised(30.dp, blur = 14.dp, offsetY = 6.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = if (LocalDepth.current) 0.96f else 0.78f))
+                    .convexIfDepth()
                     .border(0.7.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f), CircleShape)
                     .padding(5.dp),
             ) {
@@ -514,6 +520,7 @@ private fun AddButton(style: AddButtonStyle, modifier: Modifier = Modifier, onCl
                     Modifier
                         .clip(CircleShape)
                         .background(if (colored) primary else Color.Transparent)
+                        .then(if (colored) Modifier.convexIfDepth(2.5f) else Modifier)
                         .clickable(onClick = onClick)
                         .padding(horizontal = if (withText) 22.dp else 15.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -535,8 +542,7 @@ private fun PermissionBanner(onClick: () -> Unit) {
         Modifier
             .padding(12.dp)
             .fillMaxWidth()
-            .clip(OneUi.CardShape)
-            .background(MaterialTheme.colorScheme.surface)
+            .surfaceCard(OneUi.CardRadius)
             .padding(20.dp)
     ) {
         Text("Hozzáférés a névjegyekhez", fontSize = 16.sp, fontWeight = FontWeight.Normal,
