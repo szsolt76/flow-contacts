@@ -1,3 +1,7 @@
+# FlowContacts 3.0
+
+- Verzió-összehangolás a FlowPhone 3.0-val és a FlowMessage 3.0-val (3D, ikonformák, keretes és kártya kedvenc-nézet változatlanul).
+
 # FlowContacts 2.0.1
 
 - **3D az egész felületen**: névjegy-adatlap és -szerkesztő kártyái, tömör színes, domború műveletgombok, keresőmező, „Új névjegy” gomb.
