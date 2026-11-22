@@ -36,11 +36,15 @@ import hu.flowcontacts.ui.theme.OneUi
 /** Kör alakú avatar: névjegykép, ha van; különben kezdőbetű vagy ember ikon. */
 @Composable
 fun Avatar(name: String?, key: String, size: Dp = 44.dp, photoUri: String? = null, shape: Shape = CircleShape) {
+    // 3D: domború, lebegő ikon (a nagy, hívásképernyős képeknél nem)
+    val raised = LocalDepth.current && size <= 72.dp
     Box(
         modifier = Modifier
             .size(size)
+            .then(if (raised) Modifier.depthShadow(size * 0.4f, blur = 8.dp, offsetY = 4.dp, inset = 3.dp) else Modifier)
             .clip(shape)
-            .background(OneUi.avatarColor(key)),
+            .background(OneUi.avatarColor(key))
+            .then(if (raised) Modifier.convexLight(4.5f) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         val def = LocalAvatarDefault.current
@@ -92,6 +96,12 @@ private fun AvatarFallback(name: String?, size: Dp) {
  */
 @Composable
 fun Modifier.groupedCard(index: Int, count: Int): Modifier {
+    // 3D: minden sor önálló, kiemelt mező (nincs elválasztó vonal)
+    if (LocalDepth.current) {
+        return this
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .raisedField(20.dp)
+    }
     val r = OneUi.CardRadius
     val shape = RoundedCornerShape(
         topStart = if (index == 0) r else 0.dp,
@@ -133,6 +143,7 @@ fun SectionLabel(text: String) {
 
 @Composable
 fun RowDivider() {
+    if (LocalDepth.current) return
     Box(
         Modifier
             .padding(start = 76.dp, end = 20.dp)

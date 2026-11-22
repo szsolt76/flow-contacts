@@ -182,11 +182,12 @@ fun ContactsScreen(
                         Text("Hosszan nyomva húzással átrendezhető", fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
                     }
-                    val grid = favoritesView == FavoritesView.GRID
+                    // nézetváltás körbe: Lista → Ikonok → Keretben → Kártya
+                    val next = FavoritesView.entries[(favoritesView.ordinal + 1) % FavoritesView.entries.size]
                     SmallIcon(
-                        if (grid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
-                        if (grid) "Lista nézet" else "Ikon nézet",
-                    ) { onFavoritesViewChange(if (grid) FavoritesView.LIST else FavoritesView.GRID) }
+                        if (next == FavoritesView.LIST) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                        "Nézet váltása",
+                    ) { onFavoritesViewChange(next) }
                 }
             }
             item(key = "fav_body_${favoritesView.name}") {

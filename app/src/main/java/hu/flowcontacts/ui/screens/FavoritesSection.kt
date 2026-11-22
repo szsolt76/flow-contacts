@@ -1,12 +1,23 @@
 package hu.flowcontacts.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import coil.compose.AsyncImage
+import hu.flowcontacts.ui.LocalDepth
+import hu.flowcontacts.ui.LocalIconShape
+import hu.flowcontacts.ui.convexLight
+import hu.flowcontacts.ui.depthShadow
+import hu.flowcontacts.ui.raisedField
+import hu.flowcontacts.ui.toShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -82,6 +93,10 @@ private val GRID_CELL_HEIGHT = 104.dp
 private val LIST_ROW_HEIGHT = 68.dp
 private const val GRID_COLUMNS = 4
 private val PANEL_HEIGHT = 128.dp
+private const val TILE_COLUMNS = 3
+private val FRAME_CELL_HEIGHT = 132.dp
+private val CARD_CELL_HEIGHT = 146.dp
+private val TILE_SHAPE = RoundedCornerShape(22.dp)
 
 /**
  * Kedvencek rács- vagy listanézetben, hosszú nyomás után húzással átrendezhetők.
@@ -102,9 +117,23 @@ fun FavoritesSection(
     val contactNav = LocalContactNav.current
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
+    val depth = LocalDepth.current
     val grid = view == FavoritesView.GRID
-    val columns = if (grid) GRID_COLUMNS else 1
-    val cellHeightPx = with(density) { (if (grid) GRID_CELL_HEIGHT else LIST_ROW_HEIGHT).toPx() }
+    // Csempés nézetek: Ikonok (4 oszlop), Keretben / Kártya (3 oszlop, One UI 9)
+    val tiles = view == FavoritesView.FRAME || view == FavoritesView.CARD
+    val columns = when (view) {
+        FavoritesView.LIST -> 1
+        FavoritesView.GRID -> GRID_COLUMNS
+        else -> TILE_COLUMNS
+    }
+    val cellHeightPx = with(density) {
+        when (view) {
+            FavoritesView.LIST -> LIST_ROW_HEIGHT
+            FavoritesView.GRID -> GRID_CELL_HEIGHT
+            FavoritesView.FRAME -> FRAME_CELL_HEIGHT
+            FavoritesView.CARD -> CARD_CELL_HEIGHT
+        }.toPx()
+    }
 
     // Helyi sorrend: húzás közben ez változik, elengedéskor mentjük
     // FIGYELEM: nem kulcsoljuk a favorites-re – különben minden mentés után új State jönne létre,
@@ -173,12 +202,21 @@ fun FavoritesSection(
     }
 
     Column(
-        Modifier
-            .padding(horizontal = 12.dp)
-            .fillMaxWidth()
-            .clip(OneUi.CardShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(vertical = if (grid) 8.dp else 0.dp, horizontal = if (grid) 4.dp else 0.dp)
+        if (tiles) {
+            // a csempék maguk a kártyák – nincs közös háttér
+            Modifier
+                .padding(horizontal = 8.dp)
+                .fillMaxWidth()
+        } else {
+            Modifier
+                .padding(horizontal = 12.dp)
+                .fillMaxWidth()
+                .then(
+                    if (depth) Modifier.raisedField(OneUi.CardRadius)
+                    else Modifier.clip(OneUi.CardShape).background(MaterialTheme.colorScheme.surface)
+                )
+                .padding(vertical = if (grid) 8.dp else 0.dp, horizontal = if (grid) 4.dp else 0.dp)
+        }
     ) {
         val rows = (order.size + columns - 1) / columns
         Box(
@@ -218,7 +256,8 @@ fun FavoritesSection(
             // közös háttérrel és vékony, kicsit világosabb kerettel
             val pc = panelContact
             if (pc != null && panelPx > 0.5f) {
-                val tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)
+                val tint = if (tiles) MaterialTheme.colorScheme.surface
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)
                 val frame = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
                 val fieldAlpha = panelPx / panelFullPx
                 Canvas(Modifier.matchParentSize()) {
@@ -248,14 +287,15 @@ fun FavoritesSection(
                     val panel = Path().apply {
                         addRoundRect(
                             RoundRect(
-                                left = inset, top = panelTop, right = size.width - inset, bottom = panelBottom,
-                                topLeftCornerRadius = if (atLeft) zero else round,
-                                topRightCornerRadius = if (atRight) zero else round,
+                                left = inset, top = panelTop + (if (tiles) 2 * inset else 0f), right = size.width - inset, bottom = panelBottom,
+                                topLeftCornerRadius = if (atLeft && !tiles) zero else round,
+                                topRightCornerRadius = if (atRight && !tiles) zero else round,
                                 bottomRightCornerRadius = round, bottomLeftCornerRadius = round,
                             )
                         )
                     }
-                    val field = Path.combine(PathOperation.Union, cell, panel)
+                    // csempés nézetben a kiválasztott csempe saját kiemelt keretet kap, a panel külön mező
+                    val field = if (tiles) panel else Path.combine(PathOperation.Union, cell, panel)
                     drawPath(field, tint.copy(alpha = tint.alpha * fieldAlpha))
                     drawPath(field, frame.copy(alpha = frame.alpha * fieldAlpha), style = Stroke(width = 1.dp.toPx()))
                 }
@@ -333,8 +373,13 @@ fun FavoritesSection(
                             else Modifier
                         )
                 ) {
-                    if (grid) {
-                        GridCell(c, tapAction, highlighted = c.id == shownId && panelPx > 0.5f) { handleTap(c) }
+                    val open = c.id == shownId && panelPx > 0.5f
+                    if (view == FavoritesView.FRAME) {
+                        FrameCell(c, highlighted = open) { handleTap(c) }
+                    } else if (view == FavoritesView.CARD) {
+                        CardCell(c, highlighted = open) { handleTap(c) }
+                    } else if (grid) {
+                        GridCell(c, tapAction, highlighted = open) { handleTap(c) }
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             SwipeActions(
@@ -369,7 +414,7 @@ private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
-            Avatar(c.name, c.id.toString(), 58.dp, c.photoThumbUri)
+            Avatar(c.name, c.id.toString(), 58.dp, c.photoThumbUri, shape = LocalIconShape.current.toShape())
             // kinyitott állapotban nincs jelvény: a keretes mező jelzi, hogy nyitva van
             if (!highlighted) {
                 Box(
@@ -391,6 +436,98 @@ private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = 
     }
 }
 
+/** One UI 9: négyzetes, lebegő keret, benne a kép (a választott formában) és a név. */
+@Composable
+private fun FrameCell(c: Contact, highlighted: Boolean, onClick: () -> Unit) {
+    val depth = LocalDepth.current
+    val primary = MaterialTheme.colorScheme.primary
+    Box(Modifier.fillMaxSize().padding(5.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (depth) Modifier.depthShadow(22.dp, blur = 16.dp, offsetY = 7.dp, inset = 6.dp,
+                        tint = if (highlighted) primary else null)
+                    else Modifier
+                )
+                .clip(TILE_SHAPE)
+                .background(MaterialTheme.colorScheme.surface)
+                .then(if (depth) Modifier.convexLight() else Modifier)
+                .border(
+                    if (highlighted) 1.6.dp else 0.7.dp,
+                    if (highlighted) primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f),
+                    TILE_SHAPE,
+                )
+                .clickable(onClick = onClick)
+                .padding(top = 12.dp, bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Avatar(c.name, c.id.toString(), 60.dp, c.photoThumbUri, shape = LocalIconShape.current.toShape())
+            Spacer(Modifier.weight(1f))
+            Text(
+                c.name, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+        }
+    }
+}
+
+/** Kártya: a névjegykép kitölti a csempét, a név alul, sötét átmeneten. */
+@Composable
+private fun CardCell(c: Contact, highlighted: Boolean, onClick: () -> Unit) {
+    val depth = LocalDepth.current
+    val primary = MaterialTheme.colorScheme.primary
+    Box(Modifier.fillMaxSize().padding(5.dp)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (depth) Modifier.depthShadow(22.dp, blur = 16.dp, offsetY = 8.dp, inset = 6.dp,
+                        tint = if (highlighted) primary else null)
+                    else Modifier
+                )
+                .clip(TILE_SHAPE)
+                .background(OneUi.avatarColor(c.id.toString()))
+                .clickable(onClick = onClick),
+        ) {
+            if (c.photoThumbUri != null) {
+                AsyncImage(
+                    model = c.photoUri ?: c.photoThumbUri,
+                    contentDescription = c.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            } else {
+                val initial = c.name.trim().firstOrNull { it.isLetter() }?.uppercaseChar()?.toString() ?: "#"
+                Text(
+                    initial, fontSize = 44.sp, fontWeight = FontWeight.Light, color = Color.White,
+                    modifier = Modifier.align(Alignment.Center).padding(bottom = 18.dp),
+                )
+            }
+            // alul sötét átmenet a névhez, 3D-ben felül fény
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = if (depth) 0.22f else 0f),
+                            0.3f to Color.Transparent,
+                            0.55f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.62f),
+                        )
+                    )
+            )
+            Text(
+                c.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.White,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 6.dp, vertical = 9.dp),
+            )
+            if (highlighted) Box(Modifier.matchParentSize().border(2.dp, primary, TILE_SHAPE))
+        }
+    }
+}
+
 @Composable
 private fun ListRow(c: Contact, onClick: () -> Unit) {
     val context = LocalContext.current
@@ -403,7 +540,7 @@ private fun ListRow(c: Contact, onClick: () -> Unit) {
             .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(c.name, c.id.toString(), photoUri = c.photoThumbUri)
+        Avatar(c.name, c.id.toString(), photoUri = c.photoThumbUri, shape = LocalIconShape.current.toShape())
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(c.name, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface,

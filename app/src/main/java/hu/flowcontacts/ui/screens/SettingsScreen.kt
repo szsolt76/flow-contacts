@@ -1,5 +1,7 @@
 package hu.flowcontacts.ui.screens
 
+import hu.flowcontacts.ui.LocalDepth
+import hu.flowcontacts.ui.raisedField
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -103,7 +105,7 @@ private val THEME_LABELS = listOf("Rendszer", "Világos", "Sötét")
 private val NAV_LABELS = listOf("Szöveg", "Ikonok", "Ikon és szöveg", "Lebegő sáv", "Üveg sáv")
 private val ANIM_LABELS = listOf("Nincs", "Csúsztatás", "Áttűnés")
 private val START_LABELS = listOf("Billentyűzet", "Előzmények", "Névjegyek", "Utoljára használt")
-private val FAV_VIEW_LABELS = listOf("Lista", "Ikonok")
+private val FAV_VIEW_LABELS = listOf("Lista", "Ikonok", "Keretben (One UI 9)", "Kártya (kitöltött kép)")
 private val FAV_TAP_LABELS = listOf("Műveletek lenyitása", "Hívás", "Üzenet", "Névjegy adatai")
 private val KEYPAD_TONE_LABELS = listOf("Rendszer szerint", "Bekapcsolva", "Kikapcsolva (néma)")
 private val AVATAR_LABELS = listOf("Kezdőbetű", "Általános ikon", "Saját kép")
@@ -214,6 +216,13 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    section("Térhatás")
+                    item {
+                        Group {
+                            SwitchRow("3D megjelenés", "Lebegő, árnyékolt mezők és domború ikonok",
+                                settings.depth) { v -> onChange { it.copy(depth = v) } }
+                        }
+                    }
                     section("Üveg-hatás (Liquid Glass)")
                     item {
                         Group {
@@ -264,6 +273,9 @@ fun SettingsScreen(
                     if (settings.showFavorites) {
                         radioSection("Nézet", FAV_VIEW_LABELS, settings.favoritesView.ordinal) { i ->
                             onChange { it.copy(favoritesView = FavoritesView.entries[i]) }
+                        }
+                        radioSection("Ikon formája", hu.flowcontacts.ui.IconShape.entries.map { it.label }, settings.iconShape.ordinal) { i ->
+                            onChange { it.copy(iconShape = hu.flowcontacts.ui.IconShape.entries[i]) }
                         }
                         radioSection("Kedvenc érintésekor", FAV_TAP_LABELS, settings.favoriteTap.ordinal) { i ->
                             onChange { it.copy(favoriteTap = FavoriteTap.entries[i]) }
@@ -354,12 +366,12 @@ private fun LazyListScope.radioSection(title: String, options: List<String>, sel
 
 @Composable
 private fun Group(padding: PaddingValues = PaddingValues(0.dp), content: @Composable () -> Unit) {
+    val base = Modifier
+        .padding(horizontal = 12.dp, vertical = 6.dp)
+        .fillMaxWidth()
     Column(
-        Modifier
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .fillMaxWidth()
-            .clip(OneUi.CardShape)
-            .background(MaterialTheme.colorScheme.surface)
+        (if (LocalDepth.current) base.raisedField(OneUi.CardRadius)
+        else base.clip(OneUi.CardShape).background(MaterialTheme.colorScheme.surface))
             .padding(padding)
     ) { content() }
 }

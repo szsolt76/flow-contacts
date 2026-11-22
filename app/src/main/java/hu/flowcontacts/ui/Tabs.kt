@@ -1,5 +1,6 @@
 package hu.flowcontacts.ui
 
+import hu.flowcontacts.ui.depthShadow
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -129,6 +130,7 @@ private fun FloatingTabs(selected: Int, onSelect: (Int) -> Unit) {
     ) {
         Row(
             Modifier
+                .then(if (hu.flowcontacts.ui.LocalDepth.current) Modifier.depthShadow(30.dp, blur = 18.dp, offsetY = 8.dp, inset = 8.dp) else Modifier)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
                 .border(0.7.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f), CircleShape)
@@ -170,6 +172,7 @@ private fun GlassTabs(selected: Int, onSelect: (Int) -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .then(if (hu.flowcontacts.ui.LocalDepth.current) Modifier.depthShadow(30.dp, blur = 18.dp, offsetY = 8.dp, inset = 8.dp) else Modifier)
                 .glass(CircleShape)
                 .padding(5.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),

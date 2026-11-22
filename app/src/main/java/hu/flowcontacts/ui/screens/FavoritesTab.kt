@@ -85,11 +85,11 @@ fun FavoritesTabScreen(
                         Text("Hosszan nyomva húzással átrendezhető", fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    val grid = favoritesView == FavoritesView.GRID
-                    IconButton(onClick = { onFavoritesViewChange(if (grid) FavoritesView.LIST else FavoritesView.GRID) }) {
+                    val next = FavoritesView.entries[(favoritesView.ordinal + 1) % FavoritesView.entries.size]
+                    IconButton(onClick = { onFavoritesViewChange(next) }) {
                         Icon(
-                            if (grid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
-                            if (grid) "Lista nézet" else "Ikon nézet",
+                            if (next == FavoritesView.LIST) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                            "Nézet váltása",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
                         )
