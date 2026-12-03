@@ -192,3 +192,11 @@ fun ActionCircle(
             modifier = Modifier.size(iconSize))
     }
 }
+
+/** Keresőmező: 3D-ben önálló, kiemelt, domború mező (a TextField konténere ilyenkor átlátszó). */
+@Composable
+fun Modifier.searchField3d(): Modifier = if (LocalDepth.current) this.raisedField(26.dp) else this
+
+/** A keresőmező konténerszíne: 3D-ben átlátszó (a kiemelt mező adja a felületet). */
+@Composable
+fun searchContainer(default: Color): Color = if (LocalDepth.current) Color.Transparent else default

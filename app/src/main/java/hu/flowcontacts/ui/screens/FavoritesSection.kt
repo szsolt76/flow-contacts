@@ -1,5 +1,10 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package hu.flowcontacts.ui.screens
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
@@ -161,6 +166,8 @@ fun FavoritesSection(
         panelScope.launch { panelAnim.snapTo(0f) }
     }
     // Másik kedvencre koppintva: előbb animálva becsukódik, majd az új névjegy alatt animálva lenyílik
+    // a lenyíló gyorshívó panelt a lista automatikusan a képernyőre görgeti, hogy azonnal használható legyen
+    val bringReq = remember { BringIntoViewRequester() }
     LaunchedEffect(expandedId) {
         val target = expandedId
         if (shownId != null && shownId != target && panelAnim.value > 0f) {
@@ -169,6 +176,15 @@ fun FavoritesSection(
         if (target != null) {
             shownId = target
             panelAnim.animateTo(1f, tween(260, easing = LinearOutSlowInEasing))
+            val idx = order.indexOfFirst { it.id == target }
+            if (idx >= 0) {
+                val row = idx / columns
+                val fullPanel = with(density) { (if (depth) PANEL_HEIGHT + 18.dp else PANEL_HEIGHT).toPx() }
+                val margin = with(density) { 16.dp.toPx() }
+                runCatching {
+                    bringReq.bringIntoView(Rect(0f, row * cellHeightPx, 1f, (row + 1) * cellHeightPx + fullPanel + margin))
+                }
+            }
         } else {
             panelAnim.animateTo(0f, tween(220, easing = FastOutLinearInEasing))
             shownId = null
@@ -225,6 +241,7 @@ fun FavoritesSection(
             Modifier
                 .fillMaxWidth()
                 .height(with(density) { (cellHeightPx * rows + panelPx).toDp() })
+                .bringIntoViewRequester(bringReq)
                 .onSizeChanged { widthPx = it.width }
                 .pointerInput(columns, widthPx) {
                     detectDragGesturesAfterLongPress(

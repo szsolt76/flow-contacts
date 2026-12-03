@@ -1,3 +1,10 @@
+# FlowContacts 4.0-alpha1
+
+- **Új alapértelmezett ikon: Flow hullám**, és **választható app-ikon** (Beállítások → Megjelenés → App ikon): Flow hullám, Klasszikus, Színátmenet, 3D, Üveg, Sötét, Világos, Neon.
+- **3D keresőmező**: 3D módban önálló, domború mező.
+- **Animált keresési találatok**: gépeléskor a találatok beúsznak, eltűnnek és átrendeződnek.
+- **Gyorshívó**: a lenyíló panelt a lista automatikusan a képernyőre görgeti.
+
 # FlowContacts 3.0
 
 - Verzió-összehangolás a FlowPhone 3.0-val és a FlowMessage 3.0-val (3D, ikonformák, keretes és kártya kedvenc-nézet változatlanul).

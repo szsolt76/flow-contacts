@@ -216,6 +216,16 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    section("App ikon")
+                    item {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        Group {
+                            hu.flowcontacts.ui.AppIconPicker {
+                                // az ikoncsere után a gyorsfunkciókat újra közzé kell tenni az új ikonhoz
+                                Thread { hu.flowcontacts.data.QuickShortcuts.publish(ctx.applicationContext) }.start()
+                            }
+                        }
+                    }
                     section("Térhatás")
                     item {
                         Group {

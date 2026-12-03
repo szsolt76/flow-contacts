@@ -58,6 +58,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
+          prerelease: ${{ contains(env.VERSION, 'alpha') || contains(env.VERSION, 'beta') }}
           name: FlowContacts v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           body_path: RELEASE_NOTES.md
