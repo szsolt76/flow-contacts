@@ -1,3 +1,7 @@
+# FlowContacts 4.0-alpha3
+
+- **Tömörebb beállítások**: a választólisták (pl. lapváltási animáció, alsó navigáció, kedvencek nézete) már nem nyílnak ki teljes hosszukban – egyetlen sor mutatja a kiválasztott értéket, koppintásra felugró listából lehet választani. Az összetartozó választók egy kártyára kerültek.
+
 # FlowContacts 4.0-alpha2
 
 - **Csörgés- és hívásképernyő névjegyenként**: a névjegy adatlapján új „Hívás megjelenése” kártya, amely megnyitja a FlowPhone szerkesztőjét az adott személyhez (ha a FlowPhone telepítve van).

@@ -250,17 +250,19 @@ fun SettingsScreen(
                             ) { v -> onChange { it.copy(highRefreshRate = v) } }
                         }
                     }
-                    radioSection("Alsó navigáció", NAV_LABELS, settings.navStyle.ordinal) { i ->
-                        onChange { it.copy(navStyle = NavStyle.entries[i]) }
-                    }
-                    radioSection("Új névjegy gomb", AddButtonStyle.entries.map { it.label }, settings.addButton.ordinal) { i ->
-                        onChange { it.copy(addButton = AddButtonStyle.entries[i]) }
-                    }
-                    radioSection("Lapváltási animáció", ANIM_LABELS, settings.tabAnimation.ordinal) { i ->
-                        onChange { it.copy(tabAnimation = TabAnimation.entries[i]) }
-                    }
-                    radioSection("Indításkor megnyíló lap", ContactsStart.entries.map { it.label }, settings.contactsStart.ordinal) { i ->
-                        onChange { it.copy(contactsStart = ContactsStart.entries[i]) }
+                    choiceGroup("Navigáció") {
+                        choice("Alsó navigáció", NAV_LABELS, settings.navStyle.ordinal) { i ->
+                            onChange { it.copy(navStyle = NavStyle.entries[i]) }
+                        }
+                        choice("Új névjegy gomb", AddButtonStyle.entries.map { it.label }, settings.addButton.ordinal) { i ->
+                            onChange { it.copy(addButton = AddButtonStyle.entries[i]) }
+                        }
+                        choice("Lapváltási animáció", ANIM_LABELS, settings.tabAnimation.ordinal) { i ->
+                            onChange { it.copy(tabAnimation = TabAnimation.entries[i]) }
+                        }
+                        choice("Indításkor megnyíló lap", ContactsStart.entries.map { it.label }, settings.contactsStart.ordinal) { i ->
+                            onChange { it.copy(contactsStart = ContactsStart.entries[i]) }
+                        }
                     }
                 }
 
@@ -281,14 +283,16 @@ fun SettingsScreen(
                         }
                     }
                     if (settings.showFavorites) {
-                        radioSection("Nézet", FAV_VIEW_LABELS, settings.favoritesView.ordinal) { i ->
-                            onChange { it.copy(favoritesView = FavoritesView.entries[i]) }
-                        }
-                        radioSection("Ikon formája", hu.flowcontacts.ui.IconShape.entries.map { it.label }, settings.iconShape.ordinal) { i ->
-                            onChange { it.copy(iconShape = hu.flowcontacts.ui.IconShape.entries[i]) }
-                        }
-                        radioSection("Kedvenc érintésekor", FAV_TAP_LABELS, settings.favoriteTap.ordinal) { i ->
-                            onChange { it.copy(favoriteTap = FavoriteTap.entries[i]) }
+                        choiceGroup() {
+                            choice("Nézet", FAV_VIEW_LABELS, settings.favoritesView.ordinal) { i ->
+                                onChange { it.copy(favoritesView = FavoritesView.entries[i]) }
+                            }
+                            choice("Ikon formája", hu.flowcontacts.ui.IconShape.entries.map { it.label }, settings.iconShape.ordinal) { i ->
+                                onChange { it.copy(iconShape = hu.flowcontacts.ui.IconShape.entries[i]) }
+                            }
+                            choice("Kedvenc érintésekor", FAV_TAP_LABELS, settings.favoriteTap.ordinal) { i ->
+                                onChange { it.copy(favoriteTap = FavoriteTap.entries[i]) }
+                            }
                         }
                     }
                     val emailLabels = listOf("Mindig kérdezzen") + emailApps.map { it.label }
@@ -362,17 +366,32 @@ private fun LazyListScope.section(title: String) {
     }
 }
 
-private fun LazyListScope.radioSection(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    section(title)
+private class ChoiceSpec(val title: String, val options: List<String>, val selected: Int, val onSelect: (Int) -> Unit)
+
+/** Több tömör választósor egy kártyán (koppintásra felugró lista). */
+private class ChoiceGroupScope {
+    val rows = mutableListOf<ChoiceSpec>()
+    fun choice(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+        rows += ChoiceSpec(title, options, selected, onSelect)
+    }
+}
+
+private fun LazyListScope.choiceGroup(header: String? = null, build: ChoiceGroupScope.() -> Unit) {
+    val rows = ChoiceGroupScope().apply(build).rows
+    if (header != null) section(header)
     item {
         Group {
-            options.forEachIndexed { i, label ->
+            rows.forEachIndexed { i, c ->
                 if (i > 0) Divider()
-                RadioRow(label, i == selected) { onSelect(i) }
+                hu.flowcontacts.ui.SettingsChoiceRow(c.title, c.options, c.selected, c.onSelect)
             }
         }
     }
 }
+
+/** Egyetlen tömör választósor saját kártyán. */
+private fun LazyListScope.radioSection(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) =
+    choiceGroup { choice(title, options, selected, onSelect) }
 
 @Composable
 private fun Group(padding: PaddingValues = PaddingValues(0.dp), content: @Composable () -> Unit) {

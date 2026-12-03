@@ -1,6 +1,13 @@
 package hu.flowcontacts.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -60,6 +67,15 @@ fun SettingsSection(title: String, content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** Kis alcím egy kártyán belül (pl. színválasztó fölött). */
+@Composable
+fun SettingsSubLabel(text: String) {
+    Text(
+        text, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
+    )
+}
+
 @Composable
 fun SettingsDivider() {
     Box(
@@ -71,38 +87,101 @@ fun SettingsDivider() {
     )
 }
 
-/** Választólista pipás, kerek jelölővel (mint a többi beállításnál). */
+/** Egy választási lehetőség sora: felirat és kerek, pipás jelölő. */
 @Composable
-fun SettingsRadioList(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    options.forEachIndexed { i, label ->
-        if (i > 0) SettingsDivider()
-        val sel = i == selected
-        Row(
+private fun RadioOptionRow(label: String, sel: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label, fontSize = 17.sp, modifier = Modifier.weight(1f),
+            color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            fontWeight = if (sel) FontWeight.Medium else FontWeight.Light,
+        )
+        Box(
             Modifier
-                .fillMaxWidth()
-                .clickable { onSelect(i) }
-                .padding(horizontal = 20.dp, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .size(24.dp)
+                .clip(CircleShape)
+                .then(
+                    if (sel) Modifier.background(MaterialTheme.colorScheme.primary)
+                    else Modifier.border(2.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), CircleShape)
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                label, fontSize = 17.sp, modifier = Modifier.weight(1f),
-                color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (sel) FontWeight.Medium else FontWeight.Light,
-            )
-            Box(
-                Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .then(
-                        if (sel) Modifier.background(MaterialTheme.colorScheme.primary)
-                        else Modifier.border(2.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), CircleShape)
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (sel) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
-            }
+            if (sel) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
         }
     }
+}
+
+/**
+ * Tömör választó (One UI-stílus): egyetlen sor a címmel és a kiválasztott értékkel,
+ * koppintásra felugró listából lehet választani – így nem nyúlik meg a beállítások oldala.
+ */
+@Composable
+fun SettingsChoiceRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { open = true }
+            .padding(horizontal = 20.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                options.getOrNull(selected) ?: "", fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(Icons.Filled.UnfoldMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+    }
+    if (open) ChoicePopup(title, options, selected, onDismiss = { open = false }) { i -> open = false; onSelect(i) }
+}
+
+/** Felugró választólista lekerekített kártyán (a kiválasztás után bezárul). */
+@Composable
+fun ChoicePopup(title: String, options: List<String>, selected: Int, onDismiss: () -> Unit, onSelect: (Int) -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(vertical = 18.dp)
+        ) {
+            Text(
+                title, fontSize = 19.sp, fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+            )
+            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+                options.forEachIndexed { i, label -> RadioOptionRow(label, i == selected) { onSelect(i) } }
+            }
+            Text(
+                "Mégse", fontSize = 15.sp, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(end = 12.dp, top = 6.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDismiss)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Választó a szerkesztőkben. A [title] megadásával tömör sor + felugró lista;
+ * cím nélkül (régi hívások) a kiválasztott érték látszik, ugyanígy felugró listával.
+ */
+@Composable
+fun SettingsRadioList(options: List<String>, selected: Int, title: String = "Kiválasztás", onSelect: (Int) -> Unit) {
+    SettingsChoiceRow(title, options, selected, onSelect)
 }
 
 @Composable
