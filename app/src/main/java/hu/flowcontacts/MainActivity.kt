@@ -80,6 +80,7 @@ import hu.flowcontacts.data.AddButtonStyle
 import hu.flowcontacts.data.ContactsStart
 import hu.flowcontacts.data.NavStyle
 import hu.flowcontacts.ui.BottomTabs
+import hu.flowcontacts.data.TabAnimation
 import hu.flowcontacts.ui.tabTransition
 import hu.flowcontacts.ui.screens.FavoritesTabScreen
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -380,12 +381,12 @@ private fun ContactsApp(refreshTick: Int, request: Pair<OpenRequest, Int>?) {
             if (floating) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     CompositionLocalProvider(LocalHazeState provides hazeState) {
-                        BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+                        BottomTabs(tab, settings.navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
                     }
                 }
             }
         }
-        if (!floating) BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+        if (!floating) BottomTabs(tab, settings.navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
     }
 
     // ---- Beállítások: jobbról becsúszó réteg ----
