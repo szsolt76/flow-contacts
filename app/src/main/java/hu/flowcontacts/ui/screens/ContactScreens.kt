@@ -1,5 +1,7 @@
 package hu.flowcontacts.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Palette
 import hu.flowcontacts.ui.ActionCircle
 import hu.flowcontacts.ui.surfaceCard
 import android.content.Intent
@@ -169,6 +171,7 @@ fun ContactDetailScreen(
 ) {
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
+    val phoneApp = remember { isFlowPhoneInstalled(context) }
     val firstNumber = d.phones.firstOrNull()?.value
     val firstEmail = d.emails.firstOrNull()?.value
 
@@ -254,6 +257,29 @@ fun ContactDetailScreen(
                                     Icon(Icons.Outlined.Call, "Hívás", tint = OneUi.CallGreen)
                                 }
                             }
+                        }
+                    }
+                }
+            }
+            // --- egyedi csörgés- és hívásképernyő (a FlowPhone-ban) ---
+            if (phoneApp && d.contactId != null) {
+                item { DetailLabel("Hívás megjelenése") }
+                item {
+                    Card {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { openCallLook(context, d.contactId) }
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.Palette, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(16.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Csörgés- és hívásképernyő", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                                Text("Egyedi megjelenés beállítása a FlowPhone-ban", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -750,4 +776,21 @@ private fun sendEmail(context: android.content.Context, address: String) {
 
 private fun openMap(context: android.content.Context, address: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(address)}"))) }
+}
+
+
+private const val FLOWPHONE_PKG = "hu.zsphone.dialer"
+
+private fun isFlowPhoneInstalled(context: android.content.Context): Boolean = runCatching {
+    context.packageManager.getPackageInfo(FLOWPHONE_PKG, 0); true
+}.getOrDefault(false)
+
+/** A FlowPhone névjegyenkénti hívásmegjelenés-szerkesztőjének megnyitása. */
+private fun openCallLook(context: android.content.Context, contactId: Long) {
+    val intent = android.content.Intent("hu.zsphone.dialer.action.EDIT_CALL_LOOK")
+        .setPackage(FLOWPHONE_PKG)
+        .putExtra("contact_id", contactId)
+    runCatching { context.startActivity(intent) }.onFailure {
+        android.widget.Toast.makeText(context, "A FlowPhone nem nyitható meg – frissítsd a legújabb verzióra.", android.widget.Toast.LENGTH_LONG).show()
+    }
 }

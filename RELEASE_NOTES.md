@@ -1,5 +1,6 @@
 # FlowContacts 4.0-alpha2
 
+- **Csörgés- és hívásképernyő névjegyenként**: a névjegy adatlapján új „Hívás megjelenése” kártya, amely megnyitja a FlowPhone szerkesztőjét az adott személyhez (ha a FlowPhone telepítve van).
 - **Animált alsó navigáció**: ha a lapváltási animáció be van kapcsolva, a kijelölés rugósan átcsúszik az új fülre (a lebegő és az üveg sávban a buborék, a szöveges sávban az aláhúzás), a színek átúsznak, és az új ikon kicsit felpattan. Kikapcsolt animációnál azonnal vált.
 
 # FlowContacts 4.0-alpha1
