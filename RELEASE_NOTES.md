@@ -1,5 +1,6 @@
 # FlowContacts 4.0-alpha3
 
+- **Gyorshívó**: a kedvenc lenyitásakor a billentyűzet eltűnik (a keresőmező fókusza megszűnik), így a panel azonnal teljes egészében látszik.
 - **Tömörebb beállítások**: a választólisták (pl. lapváltási animáció, alsó navigáció, kedvencek nézete) már nem nyílnak ki teljes hosszukban – egyetlen sor mutatja a kiválasztott értéket, koppintásra felugró listából lehet választani. Az összetartozó választók egy kártyára kerültek.
 
 # FlowContacts 4.0-alpha2

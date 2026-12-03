@@ -168,8 +168,15 @@ fun FavoritesSection(
     // Másik kedvencre koppintva: előbb animálva becsukódik, majd az új névjegy alatt animálva lenyílik
     // a lenyíló gyorshívó panelt a lista automatikusan a képernyőre görgeti, hogy azonnal használható legyen
     val bringReq = remember { BringIntoViewRequester() }
+    // lenyitáskor a billentyűzet eltűnik (és a keresőmező fókusza megszűnik), így több hely marad a panelnek
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     LaunchedEffect(expandedId) {
         val target = expandedId
+        if (target != null) {
+            keyboard?.hide()
+            focusManager.clearFocus()
+        }
         if (shownId != null && shownId != target && panelAnim.value > 0f) {
             panelAnim.animateTo(0f, tween(200, easing = FastOutLinearInEasing))
         }
