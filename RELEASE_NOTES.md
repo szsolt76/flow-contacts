@@ -1,3 +1,7 @@
+# FlowContacts 4.0-alpha4
+
+- **Gyorshívó**: lenyitáskor a lista feljebb görget, a panel gombjai kényelmes távolságra kerülnek a képernyő aljától (lebegő navigációs sáv esetén afölé).
+
 # FlowContacts 4.0-alpha3
 
 - **Gyorshívó**: a kedvenc lenyitásakor a billentyűzet eltűnik (a keresőmező fókusza megszűnik), így a panel azonnal teljes egészében látszik.

@@ -168,6 +168,8 @@ fun FavoritesSection(
     // Másik kedvencre koppintva: előbb animálva becsukódik, majd az új névjegy alatt animálva lenyílik
     // a lenyíló gyorshívó panelt a lista automatikusan a képernyőre görgeti, hogy azonnal használható legyen
     val bringReq = remember { BringIntoViewRequester() }
+    // a panel alatt hagyott hely: a gombok ne a képernyő legalján legyenek (lebegő navigációs sáv fölött is)
+    val bottomRoom = 64.dp
     // lenyitáskor a billentyűzet eltűnik (és a keresőmező fókusza megszűnik), így több hely marad a panelnek
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -187,7 +189,7 @@ fun FavoritesSection(
             if (idx >= 0) {
                 val row = idx / columns
                 val fullPanel = with(density) { (if (depth) PANEL_HEIGHT + 18.dp else PANEL_HEIGHT).toPx() }
-                val margin = with(density) { 16.dp.toPx() }
+                val margin = with(density) { bottomRoom.toPx() }
                 runCatching {
                     bringReq.bringIntoView(Rect(0f, row * cellHeightPx, 1f, (row + 1) * cellHeightPx + fullPanel + margin))
                 }
