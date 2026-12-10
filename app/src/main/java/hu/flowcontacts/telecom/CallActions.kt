@@ -33,6 +33,29 @@ object CallActions {
         }
     }
 
+    /** Telefonszám megosztása (rendszer megosztó menü: üzenet, e-mail, chat…). */
+    fun shareNumber(context: Context, number: String, name: String? = null) {
+        if (number.isBlank()) return
+        val text = if (name.isNullOrBlank()) number else "$name: $number"
+        runCatching {
+            context.startActivity(
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
+                    "Telefonszám megosztása",
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+
+    /** Telefonszám a vágólapra. */
+    fun copyNumber(context: Context, number: String) {
+        if (number.isBlank()) return
+        val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+        cm?.setPrimaryClip(android.content.ClipData.newPlainText("Telefonszám", number))
+        // Android 13+ a rendszer maga jelzi a másolást
+        if (android.os.Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(context, "Szám másolva", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     fun sendSms(context: Context, number: String) {
         runCatching {
             context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(number)}")))

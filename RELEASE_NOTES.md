@@ -1,3 +1,8 @@
+# FlowContacts 4.0-alpha5
+
+- **Szám megosztása**: a névjegy adatlapján minden telefonszám mellett megosztás gomb (név + szám küldése üzenetben, e-mailben, chaten).
+- **Szám másolása**: hosszú nyomás a telefonszámon → vágólapra.
+
 # FlowContacts 4.0-alpha4
 
 - **Gyorshívó**: lenyitáskor a lista feljebb görget, a panel gombjai kényelmes távolságra kerülnek a képernyő aljától (lebegő navigációs sáv esetén afölé).
