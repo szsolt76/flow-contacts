@@ -1,3 +1,8 @@
+# FlowContacts 4.0-beta4
+
+- **Ikonok az alsó sávban témával is**: a sima sávos témák az „Alsó navigáció” beállítás szerint szöveget, ikonokat vagy ikont és szöveget mutatnak; a kijelölt fül a téma kiemelőszínét kapja.
+- **A Témák a Megjelenés alá került** (a Megjelenés oldal tetején).
+
 # FlowContacts 4.0-beta3
 
 - **Témás kedvencek és gyorsmenü**: a kedvencek cellái és a lenyíló gyorsmenü a téma díszítését és színeit kapják.

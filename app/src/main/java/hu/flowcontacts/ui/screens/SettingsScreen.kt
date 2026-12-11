@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.TouchApp
@@ -131,12 +132,12 @@ fun SettingsScreen(
     var pageName by rememberSaveable { mutableStateOf(initialPage) }
     val page = Page.valueOf(pageName)
     val shortcuts by QuickShortcuts.state.collectAsState()
-    BackHandler(enabled = page != Page.MAIN) { pageName = Page.MAIN.name }
+    BackHandler(enabled = page != Page.MAIN) { pageName = (if (page == Page.FLOW_THEMES) Page.APPEARANCE else Page.MAIN).name }
 
     AnimatedContent(
         targetState = page,
         transitionSpec = {
-            val forward = targetState != Page.MAIN
+            val forward = targetState != Page.MAIN && !(initialState == Page.FLOW_THEMES && targetState == Page.APPEARANCE)
             val dir = if (forward) 1 else -1
             (slideInHorizontally(tween(260)) { it * dir / 4 } + fadeIn(tween(260))) togetherWith
                 (slideOutHorizontally(tween(260)) { -it * dir / 4 } + fadeOut(tween(160)))
@@ -145,26 +146,17 @@ fun SettingsScreen(
     ) { p ->
         PageScaffold(
             title = p.title,
-            onBack = { if (p == Page.MAIN) onBack() else pageName = Page.MAIN.name },
+            onBack = { if (p == Page.MAIN) onBack() else pageName = (if (p == Page.FLOW_THEMES) Page.APPEARANCE else Page.MAIN).name },
         ) {
             when (p) {
                 Page.MAIN -> {
                     item {
                         AppHeader(versionName, isDefaultDialer) { pageName = Page.ABOUT.name }
                     }
-                    // közös téma (mindhárom appra)
-                    item {
-                        Group {
-                            NavRow(Icons.Filled.Style, Color(0xFF7E57C2), "Témák",
-                                hu.flowcontacts.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.flowcontacts.ui.FlowTheme.CUSTOM) "Egyedi – a saját beállításaid" else "${t.label} · mindhárom appra" }) {
-                                pageName = Page.FLOW_THEMES.name
-                            }
-                        }
-                    }
                     item {
                         Group {
                             NavRow(Icons.Filled.Palette, Purple, "Megjelenés",
-                                "${THEME_LABELS[settings.themeMode.ordinal]} téma · ${settings.accent.label} · ${NAV_LABELS[settings.navStyle.ordinal]}") {
+                                (hu.flowcontacts.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.flowcontacts.ui.FlowTheme.CUSTOM) "" else "${t.label} · " }) + "${THEME_LABELS[settings.themeMode.ordinal]} téma · ${settings.accent.label} · ${NAV_LABELS[settings.navStyle.ordinal]}") {
                                 pageName = Page.APPEARANCE.name
                             }
                             Divider()
@@ -209,7 +201,15 @@ fun SettingsScreen(
                 }
 
                 Page.APPEARANCE -> {
-                    section("Téma")
+                    item {
+                        Group {
+                            NavRow(Icons.Filled.Wallpaper, Color(0xFFE86F00), "Témák",
+                                hu.flowcontacts.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.flowcontacts.ui.FlowTheme.CUSTOM) "Egyedi – a saját beállításaid" else "${t.label} · mindhárom appra" }) {
+                                pageName = Page.FLOW_THEMES.name
+                            }
+                        }
+                    }
+                    section("Világos vagy sötét")
                     item {
                         Group(padding = PaddingValues(14.dp)) {
                             ThemePicker(settings.themeMode) { m -> onChange { it.copy(themeMode = m) } }

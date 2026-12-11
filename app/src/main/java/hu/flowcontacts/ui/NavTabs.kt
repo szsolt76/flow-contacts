@@ -103,7 +103,8 @@ private fun bounceScale(active: Boolean, animate: Boolean): Float {
 
 @Composable
 private fun PlainTabs(tabs: List<NavTab>, pos: Float, selected: Int, style: NavStyle, animate: Boolean, onSelect: (Int) -> Unit) {
-    val on = MaterialTheme.colorScheme.onBackground
+    // témánál a kijelölt fül (ikon, felirat, csík) a téma kiemelőszínét kapja
+    val on = if (LocalThemeSpec.current?.dynamic == false) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
     val off = MaterialTheme.colorScheme.onSurfaceVariant
     val density = LocalDensity.current
     var rowTop by remember { mutableStateOf(0f) }
