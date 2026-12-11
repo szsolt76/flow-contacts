@@ -141,7 +141,7 @@ private val SPECS: Map<FlowTheme, ThemeSpec> = mapOf(
         surface = c(0xEE16181C), surfaceVariant = c(0xFF23262C), text = c(0xFFCDE1FA), subText = c(0xFF6E96C8), outline = c(0xFF2C3440),
         navBg = c(0xFF0C0C0E), navStyle = "ICONS_AND_TEXT", keyDeco = KeyDeco.RAZR, keyText = c(0xFF78C4FF), keyLetters = c(0xFF6EA6E6),
         keyLine = c(0xFF60B0FF), lettersSide = true, glowText = true, answer = c(0xFF5ADC78), end = c(0xFFE1323A),
-        bubbleOut = c(0xFF1E5096), bubbleIn = c(0xFF0A0E16), bubbleShape = "SQUARE", actionLook = "OUTLINE",
+        bubbleOut = c(0xFF1E5096), bubbleIn = c(0xFF0A0E16), bubbleShape = "SQUARE", actionShape = "PILL", actionLook = "SOLID",
     ),
     FlowTheme.TITAN to ThemeSpec(
         dark = true, accent = c(0xFF4096FF), bg = c(0xFF141A28), bg2 = c(0xFF080B12), art = BgArt.TITAN,
@@ -518,18 +518,65 @@ fun Modifier.keyDecoration(spec: ThemeSpec, row: Int, col: Int): Modifier = this
     }
 }
 
+/** Lenyomáskor a gomb mérete (0 = elengedve … 1 = lenyomva): a levél/citrom rugózik, a króm benyomódik. */
+fun ThemeSpec.pressScale(p: Float): Float = when (keyDeco) {
+    KeyDeco.LILY, KeyDeco.LEMON -> 1f - 0.12f * p
+    KeyDeco.PILL, KeyDeco.SOFT -> 1f - 0.07f * p
+    KeyDeco.CHROME, KeyDeco.STITCH -> 1f - 0.04f * p
+    else -> 1f - 0.02f * p
+}
+
+/** A levél/citrom gombok rugalmasabban (pattogósabban) mozognak. */
+val ThemeSpec.bouncyPress: Boolean get() = keyDeco == KeyDeco.LILY || keyDeco == KeyDeco.LEMON
+
+/**
+ * Lenyomás-effekt a díszítés fölött (a szöveg alatt): neon felizzás, fényfolt, benyomódás, kivilágosodás.
+ * A modifier-láncban a [keyDecoration] után kell állnia.
+ */
+fun Modifier.keyPressFx(spec: ThemeSpec, p: Float): Modifier = this.drawBehind {
+    if (p <= 0.01f) return@drawBehind
+    val d = density
+    when (spec.keyDeco) {
+        KeyDeco.NEON_BOX -> {
+            val inset = 3 * d; val cr = CornerRadius(16 * d)
+            drawRoundRect(spec.keyLine.copy(alpha = 0.16f * p), Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), cr)
+            for (k in 1..3) drawRoundRect(spec.keyLine.copy(alpha = 0.22f * p), Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), cr, style = Stroke((2f + k * 3f) * d))
+        }
+        KeyDeco.RAZR, KeyDeco.GRID_LINES, KeyDeco.NONE -> {
+            val r = minOf(size.width, size.height) * 0.62f
+            drawCircle(Brush.radialGradient(listOf(spec.accent.copy(alpha = 0.42f * p), spec.accent.copy(alpha = 0f)), center = center, radius = r), r, center)
+        }
+        KeyDeco.CHROME -> {
+            val inset = 5 * d
+            drawRoundRect(Color.Black.copy(alpha = 0.4f * p), Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), CornerRadius(7 * d))
+            drawRoundRect(spec.accent.copy(alpha = 0.5f * p), Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset), CornerRadius(7 * d), style = Stroke(1.2f * d))
+        }
+        KeyDeco.STITCH -> {
+            val inset = 5 * d
+            drawRect(Color.Black.copy(alpha = 0.35f * p), Offset(inset, inset), Size(size.width - 2 * inset, size.height - 2 * inset))
+        }
+        KeyDeco.SOFT, KeyDeco.LILY, KeyDeco.LEMON -> {
+            drawCircle(Color.White.copy(alpha = 0.22f * p), minOf(size.width, size.height) * 0.44f, center)
+        }
+        KeyDeco.PILL -> {
+            val wd = size.width * 0.86f; val ht = size.height * 0.78f
+            drawRoundRect(spec.accent.copy(alpha = 0.22f * p), Offset((size.width - wd) / 2, (size.height - ht) / 2), Size(wd, ht), CornerRadius(ht / 2))
+        }
+    }
+}
+
 /** RAZR-szerű ívelt neonvonalak a teljes számlapon (4 sor, 3 oszlop). */
-fun Modifier.razrLines(spec: ThemeSpec): Modifier = this.drawBehind {
-    val d = density; val w = size.width; val rowH = size.height / 4f; val dip = 10 * d
+fun Modifier.razrLines(spec: ThemeSpec, rows: Int = 4): Modifier = this.drawBehind {
+    val d = density; val w = size.width; val rowH = size.height / rows.toFloat(); val dip = 10 * d
     fun smooth(t: Float): Float { val x = t.coerceIn(0f, 1f); return x * x * (3 - 2 * x) }
     fun bump(xn: Float) = smooth((xn - 0.22f) / 0.14f) * (1 - smooth((xn - 0.64f) / 0.14f))
     fun yl(i: Int, x: Float) = i * rowH + dip * bump(x / w)
     val paths = ArrayList<Path>()
-    for (i in 0 until 4) {
+    for (i in 0 until rows) {
         paths += Path().apply { moveTo(0f, yl(i, 0f) + 2 * d); var x = 0f; while (x <= w) { lineTo(x, yl(i, x) + 2 * d); x += 3 * d } }
     }
-    for (i in 0 until 4) for (cc in listOf(0.335f, 0.665f)) {
-        val xa = w * cc; val top = yl(i, xa) + 9 * d; val bot = if (i < 3) yl(i + 1, xa) - 5 * d else yl(i, xa) + rowH - 8 * d
+    for (i in 0 until rows) for (cc in listOf(0.335f, 0.665f)) {
+        val xa = w * cc; val top = yl(i, xa) + 9 * d; val bot = if (i < rows - 1) yl(i + 1, xa) - 5 * d else yl(i, xa) + rowH - 8 * d
         val sgn = if (cc < 0.5f) -1f else 1f
         paths += Path().apply {
             for (k in 0..16) {

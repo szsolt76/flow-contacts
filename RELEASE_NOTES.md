@@ -1,3 +1,7 @@
+# FlowContacts 4.0-beta3
+
+- **Témás kedvencek és gyorsmenü**: a kedvencek cellái és a lenyíló gyorsmenü a téma díszítését és színeit kapják.
+
 # FlowContacts 4.0-beta2
 
 - **Témák javítása**: a téma felülírja a 3D megjelenést; a névjegylista sorai áttetszők, a téma háttere átlátszik, a neon témákban fénylő elválasztók.

@@ -2,6 +2,8 @@
 
 package hu.flowcontacts.ui.screens
 
+import hu.flowcontacts.ui.meshPanel
+import hu.flowcontacts.ui.keyDecoration
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.geometry.Rect
@@ -123,6 +125,8 @@ fun FavoritesSection(
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val depth = LocalDepth.current
+    // közös téma: a kedvencek és a gyorsmenü is a téma stílusát veszi fel
+    val themeSpec = hu.flowcontacts.ui.LocalThemeSpec.current?.takeIf { !it.dynamic }
     val grid = view == FavoritesView.GRID
     // Csempés nézetek: Ikonok (4 oszlop), Keretben / Kártya (3 oszlop, One UI 9)
     val tiles = view == FavoritesView.FRAME || view == FavoritesView.CARD
@@ -239,7 +243,11 @@ fun FavoritesSection(
                 .padding(horizontal = 12.dp)
                 .fillMaxWidth()
                 .then(
-                    if (depth) Modifier.raisedField(OneUi.CardRadius)
+                    if (themeSpec != null) Modifier.clip(OneUi.CardShape).then(
+                        if (themeSpec.meshPad) Modifier.meshPanel(themeSpec)
+                        else Modifier.background(themeSpec.surface.copy(alpha = themeSpec.surface.alpha * 0.6f))
+                    )
+                    else if (depth) Modifier.raisedField(OneUi.CardRadius)
                     else Modifier.clip(OneUi.CardShape).background(MaterialTheme.colorScheme.surface)
                 )
                 .padding(vertical = if (grid) 8.dp else 0.dp, horizontal = if (grid) 4.dp else 0.dp)
@@ -341,7 +349,17 @@ fun FavoritesSection(
                             .height(panelHeight)
                             .graphicsLayer { alpha = panelPx / panelFullPx }
                             .then(
-                                if (depth) Modifier
+                                if (themeSpec != null) Modifier
+                                    .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 14.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .then(if (themeSpec.meshPad) Modifier.meshPanel(themeSpec) else Modifier.background(themeSpec.surface))
+                                    .then(
+                                        if (themeSpec.glowText || themeSpec.keyDeco == hu.flowcontacts.ui.KeyDeco.NEON_BOX)
+                                            Modifier.border(1.4.dp, themeSpec.keyLine, RoundedCornerShape(22.dp))
+                                        else if (themeSpec.keyDeco == hu.flowcontacts.ui.KeyDeco.STITCH) Modifier.padding(3.dp).border(1.dp, themeSpec.keyLine.copy(alpha = 0.7f), RoundedCornerShape(19.dp))
+                                        else Modifier
+                                    )
+                                else if (depth) Modifier
                                     .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 14.dp)
                                     .raisedField(22.dp)
                                 else Modifier
@@ -362,7 +380,7 @@ fun FavoritesSection(
                             )
                             Spacer(Modifier.height(4.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                ActionChip(Icons.Outlined.Call, "Hívás", OneUi.CallGreen) {
+                                ActionChip(Icons.Outlined.Call, "Hívás", themeSpec?.answer ?: OneUi.CallGreen) {
                                     expandedId = null; CallActions.placeCall(context, n)
                                 }
                                 ActionChip(Icons.AutoMirrored.Outlined.Message, "Üzenet", MaterialTheme.colorScheme.primary) {
@@ -410,11 +428,11 @@ fun FavoritesSection(
                 ) {
                     val open = c.id == shownId && panelPx > 0.5f
                     if (view == FavoritesView.FRAME) {
-                        FrameCell(c, highlighted = open) { handleTap(c) }
+                        FrameCell(c, highlighted = open, cell = (index / columns) to (index % columns)) { handleTap(c) }
                     } else if (view == FavoritesView.CARD) {
                         CardCell(c, highlighted = open) { handleTap(c) }
                     } else if (grid) {
-                        GridCell(c, tapAction, highlighted = open) { handleTap(c) }
+                        GridCell(c, tapAction, highlighted = open, cell = (index / columns) to (index % columns)) { handleTap(c) }
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             SwipeActions(
@@ -432,7 +450,8 @@ fun FavoritesSection(
 }
 
 @Composable
-private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = false, onClick: () -> Unit) {
+private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = false, cell: Pair<Int, Int> = 0 to 0, onClick: () -> Unit) {
+    val themeSpec = hu.flowcontacts.ui.LocalThemeSpec.current?.takeIf { !it.dynamic }
     // A jelvény azt a műveletet mutatja, amit az érintés végez
     val (badgeIcon, badgeColor) = when (tapAction) {
         FavoriteTap.EXPAND -> Icons.Filled.KeyboardArrowDown to Color(0xFF8C8C8C)
@@ -443,10 +462,13 @@ private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = 
     Column(
         Modifier
             .fillMaxSize()
+            // téma: a cella díszítése (neonkeret, varrás, króm, rácsvonal, levél, citrom…)
+            .then(if (themeSpec != null) Modifier.padding(2.dp).keyDecoration(themeSpec, cell.first, cell.second) else Modifier)
             .clip(OneUi.CardShape)
             .then(
+                if (highlighted && themeSpec != null) Modifier.background(themeSpec.accent.copy(alpha = 0.16f))
                 // 3D: a kinyitott kedvenc cellája halványan kiemelve (a panel külön mező)
-                if (highlighted && LocalDepth.current) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                else if (highlighted && LocalDepth.current) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
                 else Modifier
             )
             .clickable(onClick = onClick)
@@ -470,7 +492,7 @@ private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = 
         Spacer(Modifier.height(6.dp))
         Text(
             c.name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center, color = themeSpec?.text ?: MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
@@ -478,7 +500,8 @@ private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = 
 
 /** One UI 9: négyzetes, lebegő keret, benne a kép (a választott formában) és a név. */
 @Composable
-private fun FrameCell(c: Contact, highlighted: Boolean, onClick: () -> Unit) {
+private fun FrameCell(c: Contact, highlighted: Boolean, cell: Pair<Int, Int> = 0 to 0, onClick: () -> Unit) {
+    val themeSpec = hu.flowcontacts.ui.LocalThemeSpec.current?.takeIf { !it.dynamic }
     val depth = LocalDepth.current
     val primary = MaterialTheme.colorScheme.primary
     Box(Modifier.fillMaxSize().padding(5.dp)) {
@@ -490,8 +513,9 @@ private fun FrameCell(c: Contact, highlighted: Boolean, onClick: () -> Unit) {
                         tint = if (highlighted) primary else null)
                     else Modifier
                 )
+                .then(if (themeSpec != null) Modifier.keyDecoration(themeSpec, cell.first, cell.second) else Modifier)
                 .clip(TILE_SHAPE)
-                .background(MaterialTheme.colorScheme.surface)
+                .background(themeSpec?.surface?.let { it.copy(alpha = it.alpha * 0.6f) } ?: MaterialTheme.colorScheme.surface)
                 .then(if (depth) Modifier.convexLight() else Modifier)
                 .border(
                     if (highlighted) 1.6.dp else 0.7.dp,
