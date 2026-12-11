@@ -76,6 +76,7 @@ private val ThinTypography: Typography = Typography().let { b ->
 fun ZsPhoneTheme(
     dark: Boolean = isSystemInDarkTheme(),
     accent: AccentColor = AccentColor.BLUE,
+    flow: hu.flowcontacts.ui.FlowTheme = hu.flowcontacts.ui.FlowTheme.CUSTOM,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -84,6 +85,28 @@ fun ZsPhoneTheme(
             if (dark) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
         else -> Color(if (dark) accent.dark else accent.light)
     }
-    val scheme = (if (dark) Dark else Light).copy(primary = primary)
-    MaterialTheme(colorScheme = scheme, typography = ThinTypography, content = content)
+    val spec = flow.spec
+    if (spec == null) {
+        val scheme = (if (dark) Dark else Light).copy(primary = primary)
+        MaterialTheme(colorScheme = scheme, typography = ThinTypography, content = content)
+        return
+    }
+    // közös téma (mindhárom appban ugyanaz)
+    val scheme = if (spec.dynamic && Build.VERSION.SDK_INT >= 31) {
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        (if (spec.dark) Dark else Light).copy(
+            primary = spec.accent,
+            background = spec.bg,
+            onBackground = spec.text,
+            surface = spec.surface,
+            onSurface = spec.text,
+            surfaceVariant = spec.surfaceVariant,
+            onSurfaceVariant = spec.subText,
+            outlineVariant = spec.outline,
+        )
+    }
+    androidx.compose.runtime.CompositionLocalProvider(hu.flowcontacts.ui.LocalThemeSpec provides spec) {
+        MaterialTheme(colorScheme = scheme, typography = ThinTypography, content = content)
+    }
 }

@@ -112,7 +112,7 @@ private fun PlainTabs(tabs: List<NavTab>, pos: Float, selected: Int, style: NavS
         Modifier
             .fillMaxWidth()
             .height(if (style == NavStyle.ICONS_AND_TEXT) 68.dp else 60.dp)
-            .background(MaterialTheme.colorScheme.background)
+            .themedNavBackground()
             .onGloballyPositioned { rowTop = it.positionInRoot().y },
     ) {
         val itemW = maxWidth / tabs.size

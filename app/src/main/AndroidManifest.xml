@@ -11,6 +11,7 @@
 
     <!-- Android 11+: a levelezőalkalmazások listázásához -->
     <queries>
+        <package android:name="hu.zsmessage" />
         <intent>
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="mailto" />
@@ -176,5 +177,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- Közös téma: a többi Flow app témaváltása -->
+        <receiver
+            android:name=".ThemeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="hu.flow.action.THEME_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

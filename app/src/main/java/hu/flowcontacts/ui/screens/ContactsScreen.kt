@@ -1,5 +1,6 @@
 package hu.flowcontacts.ui.screens
 
+import hu.flowcontacts.ui.themedBackground
 import hu.flowcontacts.ui.searchField3d
 import hu.flowcontacts.ui.searchContainer
 import hu.flowcontacts.ui.raised
@@ -135,7 +136,7 @@ fun ContactsScreen(
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .themedBackground(),
         contentPadding = PaddingValues(bottom = 24.dp + LocalNavOverlay.current),
     ) {
         item { LargeTitle("Névjegyek", "${contacts.size} névjegy") }

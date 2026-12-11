@@ -1,5 +1,7 @@
 package hu.flowcontacts.ui.screens
 
+import androidx.compose.material.icons.filled.Style
+import hu.flowcontacts.ui.themedBackground
 import hu.flowcontacts.ui.LocalDepth
 import hu.flowcontacts.ui.raisedField
 import androidx.activity.compose.BackHandler
@@ -89,6 +91,7 @@ import hu.flowcontacts.ui.theme.OneUi
 
 private enum class Page(val title: String) {
     MAIN("Beállítások"),
+    FLOW_THEMES("Témák"),
     APPEARANCE("Megjelenés"),
     CONTACTS("Névjegyek és kedvencek"),
     SHORTCUTS("Gyorsfunkciók az ikonon"),
@@ -149,6 +152,15 @@ fun SettingsScreen(
                     item {
                         AppHeader(versionName, isDefaultDialer) { pageName = Page.ABOUT.name }
                     }
+                    // közös téma (mindhárom appra)
+                    item {
+                        Group {
+                            NavRow(Icons.Filled.Style, Color(0xFF7E57C2), "Témák",
+                                hu.flowcontacts.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.flowcontacts.ui.FlowTheme.CUSTOM) "Egyedi – a saját beállításaid" else "${t.label} · mindhárom appra" }) {
+                                pageName = Page.FLOW_THEMES.name
+                            }
+                        }
+                    }
                     item {
                         Group {
                             NavRow(Icons.Filled.Palette, Purple, "Megjelenés",
@@ -173,6 +185,27 @@ fun SettingsScreen(
                             NavRow(Icons.Filled.Info, Gray, "Névjegy", "FlowContacts $versionName") { pageName = Page.ABOUT.name }
                         }
                     }
+                }
+
+                Page.FLOW_THEMES -> {
+                    item {
+                        Text(
+                            "A téma egyszerre változtatja meg a FlowPhone, a FlowContacts és a FlowMessage megjelenését: hátteret, színeket, " +
+                                "a tárcsázó és a hívásképernyő gombjait, az alsó sávot és az üzenetbuborékokat. Az „Egyedi” a saját beállításaidat használja.",
+                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                        )
+                    }
+                    hu.flowcontacts.ui.FlowTheme.entries.chunked(2).forEach { row ->
+                        item {
+                            val ctx = androidx.compose.ui.platform.LocalContext.current
+                            hu.flowcontacts.ui.ThemeGridRow(row, hu.flowcontacts.ui.FlowTheme.of(settings.flowTheme)) { t ->
+                                onChange { it.copy(flowTheme = t.name) }
+                                hu.flowcontacts.ui.ThemeSync.broadcast(ctx, t)
+                            }
+                        }
+                    }
+                    item { Spacer(Modifier.height(24.dp)) }
                 }
 
                 Page.APPEARANCE -> {
@@ -332,7 +365,7 @@ private fun PageScaffold(title: String, onBack: () -> Unit, content: LazyListSco
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .themedBackground(),
         contentPadding = PaddingValues(bottom = 32.dp + LocalNavOverlay.current),
     ) {
         item {

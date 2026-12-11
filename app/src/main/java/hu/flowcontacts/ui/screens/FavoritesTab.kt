@@ -1,5 +1,6 @@
 package hu.flowcontacts.ui.screens
 
+import hu.flowcontacts.ui.themedBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,7 +62,7 @@ fun FavoritesTabScreen(
     }
 
     LazyColumn(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        Modifier.fillMaxSize().themedBackground(),
         contentPadding = PaddingValues(bottom = 24.dp + LocalNavOverlay.current),
     ) {
         item { LargeTitle("Kedvencek", if (favorites.isEmpty()) null else "${favorites.size} kedvenc") }

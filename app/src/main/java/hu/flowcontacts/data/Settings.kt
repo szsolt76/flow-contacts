@@ -58,6 +58,8 @@ enum class ContactsStart(val label: String) {
 }
 
 data class AppSettings(
+    /** Közös téma a három appban („CUSTOM” = egyedi beállítások). */
+    val flowTheme: String = "CUSTOM",
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val navStyle: NavStyle = NavStyle.TEXT,
     val tabAnimation: TabAnimation = TabAnimation.SLIDE,
@@ -115,6 +117,7 @@ object SettingsStore {
             favoritesOrder = p.getString("fav_order", "").orEmpty()
                 .split(',').mapNotNull { it.toLongOrNull() },
             swipeActions = p.getBoolean("swipe", true),
+            flowTheme = p.getString("flow_theme", "CUSTOM") ?: "CUSTOM",
             startScreen = p.enum("start", StartScreen.KEYPAD),
             lastTab = p.getInt("last_tab", 0),
             inCallPhoto = p.enum("incall_photo", InCallPhoto.SMALL),
@@ -150,6 +153,7 @@ object SettingsStore {
             ?.putString("fav_tap2", s.favoriteTap.name)
             ?.putString("fav_order", s.favoritesOrder.joinToString(","))
             ?.putBoolean("swipe", s.swipeActions)
+            ?.putString("flow_theme", s.flowTheme)
             ?.putString("start", s.startScreen.name)
             ?.putInt("last_tab", s.lastTab)
             ?.putString("incall_photo", s.inCallPhoto.name)

@@ -1,5 +1,6 @@
 package hu.flowcontacts
 
+import hu.flowcontacts.ui.themedBackground
 import hu.flowcontacts.ui.raised
 import hu.flowcontacts.ui.convexIfDepth
 import hu.flowcontacts.ui.LocalDepth
@@ -133,18 +134,21 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
             val settings by SettingsStore.state.collectAsStateWithLifecycle()
-            val dark = when (settings.themeMode) {
+            val sysDark = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+            // közös téma: a téma dönti el a sötét/világos módot (Pixel: a rendszer szerint)
+            val flowTheme = hu.flowcontacts.ui.FlowTheme.of(settings.flowTheme)
+            val dark = flowTheme.spec?.let { sp -> if (sp.dynamic) sysDark else sp.dark } ?: sysDark
             LaunchedEffect(settings.highRefreshRate) { applyRefreshRate(settings.highRefreshRate) }
             LaunchedEffect(dark) {
                 val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                 else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            ZsPhoneTheme(dark = dark, accent = settings.accent) {
+            ZsPhoneTheme(dark = dark, accent = settings.accent, flow = flowTheme) {
                 CompositionLocalProvider(
                     LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
                     hu.flowcontacts.ui.LocalDepth provides settings.depth,
@@ -296,7 +300,7 @@ private fun ContactsApp(refreshTick: Int, request: Pair<OpenRequest, Int>?) {
     }
 
     CompositionLocalProvider(LocalContactNav provides contactNav) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().themedBackground()) {
     // ---- Fő felület: névjegylista ----
     Column(
         Modifier
@@ -328,8 +332,10 @@ private fun ContactsApp(refreshTick: Int, request: Pair<OpenRequest, Int>?) {
 
         if (!hasPermission) PermissionBanner { permLauncher.launch(permissions) }
 
-        val floating = settings.navStyle == NavStyle.FLOATING || settings.navStyle == NavStyle.GLASS
-        val navOverlay = if (floating) (if (settings.navStyle == NavStyle.GLASS) 88.dp else 76.dp) else 0.dp
+        // közös téma: az alsó sáv stílusát is a téma adja
+        val navStyle = hu.flowcontacts.ui.LocalThemeSpec.current?.let { sp -> runCatching { NavStyle.valueOf(sp.navStyle) }.getOrNull() } ?: settings.navStyle
+        val floating = navStyle == NavStyle.FLOATING || navStyle == NavStyle.GLASS
+        val navOverlay = if (floating) (if (navStyle == NavStyle.GLASS) 88.dp else 76.dp) else 0.dp
         val hazeState = remember { HazeState() }
         Box(Modifier.weight(1f)) {
             CompositionLocalProvider(
@@ -381,12 +387,12 @@ private fun ContactsApp(refreshTick: Int, request: Pair<OpenRequest, Int>?) {
             if (floating) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     CompositionLocalProvider(LocalHazeState provides hazeState) {
-                        BottomTabs(tab, settings.navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
+                        BottomTabs(tab, navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
                     }
                 }
             }
         }
-        if (!floating) BottomTabs(tab, settings.navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
+        if (!floating) BottomTabs(tab, navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
     }
 
     // ---- Beállítások: jobbról becsúszó réteg ----
@@ -467,7 +473,7 @@ private fun OverlayPage(content: @Composable () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .themedBackground()
             .statusBarsPadding()
             .navigationBarsPadding()
     ) { content() }

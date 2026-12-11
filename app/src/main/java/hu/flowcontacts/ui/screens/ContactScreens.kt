@@ -1,5 +1,6 @@
 package hu.flowcontacts.ui.screens
 
+import hu.flowcontacts.ui.themedBackground
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -139,7 +140,7 @@ fun ContactDetailRoute(
     val d = details
     if (d == null) {
         if (loaded) LaunchedEffect(Unit) { onBack() }
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        Box(Modifier.fillMaxSize().themedBackground())
         return
     }
     ContactDetailScreen(
@@ -178,7 +179,7 @@ fun ContactDetailScreen(
     val firstNumber = d.phones.firstOrNull()?.value
     val firstEmail = d.emails.firstOrNull()?.value
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().themedBackground()) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 4.dp)) {
@@ -361,7 +362,7 @@ fun ContactDetailScreen(
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
+                .themedBackground()
                 .padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
@@ -412,7 +413,7 @@ fun ContactEditRoute(
     }
     val init = initial
     if (init == null) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        Box(Modifier.fillMaxSize().themedBackground())
         return
     }
     ContactEditScreen(
@@ -469,7 +470,7 @@ fun ContactEditScreen(
     }
     val canSave = !saving && (family.isNotBlank() || given.isNotBlank() || phones.any { it.value.isNotBlank() })
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+    Column(Modifier.fillMaxSize().themedBackground().imePadding()) {
         // --- felső sáv ---
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
