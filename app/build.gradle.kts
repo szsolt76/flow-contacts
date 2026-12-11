@@ -12,8 +12,8 @@ android {
         applicationId = "hu.flowcontacts"
         minSdk = 29
         targetSdk = 35
-        versionCode = 25
-        versionName = "4.0-beta1"
+        versionCode = 26
+        versionName = "4.0-beta2"
     }
 
     // Állandó aláíró kulcs: így minden build (debug és release) frissíthető egymásra.

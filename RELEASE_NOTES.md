@@ -1,3 +1,7 @@
+# FlowContacts 4.0-beta2
+
+- **Témák javítása**: a téma felülírja a 3D megjelenést; a névjegylista sorai áttetszők, a téma háttere átlátszik, a neon témákban fénylő elválasztók.
+
 # FlowContacts 4.0-beta1
 
 - **Közös témák** (Beállítások → Témák): Penge (Motorola RAZR stílus), Titán, Karbon neon, Varrott bőr, Króm, Fémrács, Smaragd, Kék vonal, Éjszakai hegyek, Pasztell, Koi Garden, Amalfi Limone és Pixel (Material You). A téma egyszerre vált a FlowPhone-ban, a FlowContacts-ban és a FlowMessage-ben; az „Egyedi” a saját beállításokat használja.

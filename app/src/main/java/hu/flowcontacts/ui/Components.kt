@@ -109,6 +109,14 @@ fun Modifier.groupedCard(index: Int, count: Int): Modifier {
         bottomStart = if (index == count - 1) r else 0.dp,
         bottomEnd = if (index == count - 1) r else 0.dp,
     )
+    // közös téma: áttetsző sorok, a téma háttere átlátszik
+    val spec = LocalThemeSpec.current
+    if (spec != null && !spec.dynamic) {
+        return this
+            .padding(horizontal = 12.dp)
+            .clip(shape)
+            .background(spec.surface.copy(alpha = spec.surface.alpha * 0.6f))
+    }
     return this
         .padding(horizontal = 12.dp)
         .clip(shape)
@@ -144,12 +152,15 @@ fun SectionLabel(text: String) {
 @Composable
 fun RowDivider() {
     if (LocalDepth.current) return
+    val spec = LocalThemeSpec.current
+    // neon témák (Penge, Karbon neon): fénylő elválasztó vonal
+    val neon = spec != null && (spec.keyDeco == KeyDeco.RAZR || spec.keyDeco == KeyDeco.NEON_BOX)
     Box(
         Modifier
             .padding(start = 76.dp, end = 20.dp)
             .fillMaxWidth()
-            .height(0.7.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant)
+            .height(if (neon) 1.2.dp else 0.7.dp)
+            .background(if (neon) spec!!.keyLine.copy(alpha = 0.85f) else MaterialTheme.colorScheme.outlineVariant)
     )
 }
 
